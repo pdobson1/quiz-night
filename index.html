@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quiz Night Answer Sheets</title>
+<meta name="claude:search" content="A live pub quiz app: teams register on their own phone or laptop and fill in a paper-style answer sheet for each round the host sends. The host writes rounds, opens and closes answers, marks each answer right, half or wrong, and reveals a leaderboard. Looks like a white ruled answer slip with handwritten answers on a bold red background, like a quiz night scoreboard.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: pub quiz night: loud, friendly, readable from across a room
+IDEA: the paper answer slip passed round the tables, and the scoreboard behind the bar
+PICTURE: the slip itself, white and ruled, answers in handwriting, on a red field
+COLOUR and TYPE: tomato field, white paper, plum ink, mustard accent; Archivo 800 + Archivo, Caveat for answers
+LAYOUT: one calm column for teams; host tabs over a wider column; leaderboard as big bars */
+:root{color-scheme:light dark;--f:light-dark(#e2412b,#5a170f);--f2:light-dark(#b9301c,#3c0f09);--p:light-dark(#fff,#1f181c);--ink:light-dark(#1d1626,#f3ede9);--mut:light-dark(#6b6275,#b3a9b0);--ln:light-dark(#d3d9ee,#3a3140);--mg:light-dark(#f5b8b0,#6e2a22);--acc:#ffc531;--ok:light-dark(#18804a,#5fd394);--bad:light-dark(#c0261a,#ff7b6c);--half:light-dark(#9a6200,#ffc531)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--f);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+.wrap{max-width:1100px;margin:auto;padding:0 max(4vw,14px) 64px}
+header{color:#fff;padding:22px 0 18px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+h1{font:800 clamp(32px,5vw,48px)/1.05 Archivo,sans-serif;margin:0;text-wrap:balance}
+h1 input{font:inherit;color:inherit;background:none;border:0;border-bottom:2px dashed #ffffff55;width:100%;padding:0}
+h1 input:focus{outline:none;border-bottom-color:var(--acc)}
+.sub{color:#ffe9e4;margin:4px 0 0}
+nav{display:flex;flex-wrap:wrap;gap:6px}
+nav a{color:#fff;text-decoration:none;font-weight:700;padding:10px 16px;border-radius:999px;min-height:44px;display:inline-flex;align-items:center}
+nav a[aria-current]{background:#fff;color:#1d1626}
+nav a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.card{background:var(--p);border-radius:14px;padding:clamp(16px,3vw,28px);box-shadow:0 14px 0 -6px var(--f2);margin-bottom:26px}
+h2{font:800 clamp(24px,3vw,32px)/1.1 Archivo,sans-serif;margin:0}
+h3{font:600 17px/1.4 Archivo,sans-serif;margin:0 0 8px;display:flex;gap:10px}
+.lbl{font-size:13px;color:var(--mut);font-weight:600}
+.btn{font:700 15px Archivo,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:2px solid var(--ink);background:var(--ink);color:var(--p);cursor:pointer}
+.btn.acc{background:var(--acc);border-color:var(--acc);color:#1d1626}
+.btn.gh{background:transparent;color:var(--ink)}
+.btn.warn{background:transparent;color:var(--bad);border-color:var(--bad)}
+.btn:disabled{opacity:.45;cursor:default}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--ln);color:var(--ink);white-space:nowrap}
+.chip.open{background:var(--acc);color:#1d1626}.chip.revealed{background:var(--ok);color:var(--p)}
+input,textarea{font:16px Archivo,sans-serif;color:var(--ink)}
+.fld{width:100%;padding:10px 12px;border:2px solid var(--ln);border-radius:10px;background:var(--p);margin-top:10px}
+.fld:focus{border-color:var(--ink);outline:none}
+textarea.fld{resize:vertical;line-height:1.6}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr));gap:0 24px}
+.rd-h{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.no{font-weight:800}
+.strip{display:flex;flex-wrap:wrap;gap:8px;margin:-4px 0 24px;color:#fff;align-items:center}
+.tm{background:#ffffff22;border-radius:999px;padding:4px 6px 4px 14px;display:inline-flex;gap:8px;align-items:center;font-weight:600}
+.tm small{opacity:.85}.tm button{background:none;border:0;color:#fff;min-width:36px;min-height:36px;border-radius:50%;cursor:pointer;font-size:18px}
+.tm button.sure{background:#fff;color:var(--bad);font-size:13px;border-radius:999px;padding:0 10px}
+/* the slip */
+.slip{max-width:760px;margin:0 auto 26px;padding:0;overflow:hidden}
+.slip-h{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;padding:22px clamp(16px,3vw,28px) 16px;border-bottom:3px double var(--ln)}
+.qs{list-style:none;margin:0;padding:0 clamp(16px,3vw,28px) 6px clamp(52px,8vw,72px);position:relative}
+.qs::before{content:"";position:absolute;top:0;bottom:0;left:clamp(40px,6vw,56px);border-left:2px solid var(--mg)}
+.qs li{padding:14px 0 6px;border-bottom:1px solid var(--ln)}
+.qs label{display:flex;gap:10px;font-weight:600}
+.n{font-weight:800;color:var(--f);min-width:1.6em;flex:none}
+:root[data-theme=dark] .n{color:var(--acc)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .n{color:var(--acc)}}
+.hand{font:600 27px/1.25 Caveat,cursive;color:light-dark(#22306e,#b9c6ff)}
+.qs input{width:100%;border:0;background:transparent;padding:2px 0 0;outline:none}
+.qs input:focus{background:light-dark(#fff7d6,#2c2620)}
+.qs input[readonly]{cursor:default}
+.slip-f{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:16px clamp(16px,3vw,28px) 22px}
+.note{background:light-dark(#fff3c4,#3a3020);border-radius:10px;padding:10px 14px;font-weight:600;margin:14px clamp(16px,3vw,28px) 0}
+.wait{text-align:center;padding:40px 20px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--acc);margin-right:8px;animation:p 1.6s ease-in-out infinite}
+@keyframes p{50%{opacity:.25}}@media (prefers-reduced-motion:reduce){.dot{animation:none}}
+.res{font-weight:800;font-size:20px}
+.m1{color:var(--ok)}.m0{color:var(--bad)}.mh{color:var(--half)}
+/* marking */
+.pick{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:18px}
+.pick button{flex:none;border-radius:999px;min-height:44px;padding:0 16px;border:2px solid #fff;background:transparent;color:#fff;font:700 15px Archivo,sans-serif;cursor:pointer}
+.pick button[aria-pressed=true]{background:#fff;color:#1d1626}
+.key{font-size:14px;color:var(--mut);margin:-4px 0 10px calc(1.6em + 10px)}.key b{color:var(--ok)}
+.mr.flag{background:light-dark(#fff3c4,#3a3020);border-radius:8px;padding:4px 8px;margin-inline:-8px}
+.tag{font-size:12px;font-weight:700;color:var(--mut);margin-left:6px;white-space:nowrap}.mr.flag .tag{color:var(--half)}
+.corr{font-size:15px;font-weight:600;color:var(--ok);margin-top:2px}
+.alist{list-style:none;margin:0 0 28px;padding:0;display:grid;gap:10px}.alist li{background:var(--p);color:var(--ink);border-radius:12px;padding:12px 16px;font-size:clamp(17px,2.2vw,24px)}
+.alist li b{display:block;color:var(--ok);font-size:1.15em}
+.tots{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 6px}
+.tots span{background:var(--ln);border-radius:8px;padding:4px 10px;font-weight:600}
+.mq{border-top:1px solid var(--ln);padding:16px 0 8px}
+.mr{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:10px;align-items:center;padding:4px 0}
+.mr .tn{font-weight:600;font-size:14px;color:var(--mut);overflow-wrap:anywhere}
+.mr .hand{font-size:24px;overflow-wrap:anywhere}.mr .none{color:var(--mut);font-size:15px}
+.mk{display:flex;gap:4px}
+.mk button{width:44px;height:44px;border-radius:10px;border:2px solid var(--ln);background:var(--p);color:var(--ink);font:800 18px Archivo,sans-serif;cursor:pointer}
+.mk button[aria-pressed=true][data-v="1"]{background:var(--ok);border-color:var(--ok);color:var(--p)}
+.mk button[aria-pressed=true][data-v="0.5"]{background:var(--half);border-color:var(--half);color:var(--p)}
+.mk button[aria-pressed=true][data-v="0"]{background:var(--bad);border-color:var(--bad);color:var(--p)}
+@media(max-width:600px){.mr{grid-template-columns:minmax(0,1fr) auto}.mr .tn{grid-column:1/-1;margin-bottom:-6px}}
+/* board */
+.board{color:#fff}.board h2{margin-bottom:16px}
+.lb{list-style:none;margin:0 0 24px;padding:0;display:grid;gap:10px}
+.lb li{display:grid;grid-template-columns:2.4em minmax(0,14em) minmax(0,1fr) 3.4em;gap:12px;align-items:center;font-size:clamp(17px,2.2vw,24px);font-weight:600}
+.lb .rk{font-weight:800;color:var(--acc);text-align:right}
+.lb .nm{overflow-wrap:anywhere}
+.lb .bar{height:28px;background:var(--f2);border-radius:6px;overflow:hidden}.lb .bar i{display:block;height:100%;background:var(--acc);border-radius:6px;transition:width .6s}
+.lb b{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+@media(max-width:600px){.lb li{grid-template-columns:2em minmax(0,1fr) 3em}.lb .bar{grid-column:2/-1;grid-row:2;height:14px}}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;background:var(--p);color:var(--ink);border-radius:12px;overflow:hidden}
+th,td{padding:10px 12px;border-bottom:1px solid var(--ln);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+th{font-size:13px;color:var(--mut)}
+.empty{color:#ffe9e4;font-size:18px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1d1626;color:#fff;padding:12px 18px;border-radius:10px;max-width:min(92vw,520px);font-weight:600;display:none;z-index:9}
+.msg{background:var(--p);border-radius:14px;padding:28px;max-width:640px;margin:20px auto}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header id="hd"><div><h1>Quiz night</h1><p class="sub">Answer sheets, live marking and a leaderboard.</p></div></header>
+<main id="app"><div class="msg"><span class="dot"></span>Connecting to the quiz…</div></main>
+</div>
+<div id="toast" role="status"></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const app=$('#app'),hd=$('#hd');
+const S={live:null,draft:{rounds:[]},mine:null},R={},Q={},T={},dirty={},got={};
+let onlyFlag=false,db,user,me,isOwner=false,lock=null,hostStarted=false,isHost=false,teams={},selRound=null,pend=null,renaming=false,cantWrite=false;
+const LS='quiz-team-'+location.pathname;
+const newCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b%32]).join('');
+function getCode(){try{return localStorage.getItem(LS)}catch(_){return null}}
+function setCode(c){try{localStorage.setItem(LS,c)}catch(_){}}
+const norm=d=>Object.assign({title:'Quiz night',rounds:[],open:null,closed:[],revealed:[],marks:{},names:{},shown:{},flags:{},am:{},ansN:{},keys:{}},structuredClone(d||{}));
+S.live=norm();
+
+function toast(t){const n=$('#toast');n.textContent=t;n.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>n.style.display='none',5000)}
+function save(k,fn,delay=0){
+  const d=structuredClone(S[k]||{});fn(d);S[k]=d;dirty[k]=true;
+  clearTimeout(T[k]);T[k]=setTimeout(()=>flush(k),delay);
+}
+let encKey=null,draftRaw=null,draftSeq=0,draftLocked=false;
+const te=v=>new TextEncoder().encode(v);
+const b64=u=>{u=new Uint8Array(u);let o='';for(let i=0;i<u.length;i+=8192)o+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(o)};
+const ub64=v=>Uint8Array.from(atob(v),c=>c.charCodeAt(0));
+async function deriveKey(pw,salt,iter){const k=await crypto.subtle.importKey('raw',te(pw),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:te(salt+':enc'),iterations:iter},k,{name:'AES-GCM',length:256},true,['encrypt','decrypt'])}
+async function keepKey(k){encKey=k;try{localStorage.setItem(LS+'-key',b64(await crypto.subtle.exportKey('raw',k)))}catch(_){}}
+function forgetKey(){encKey=null;try{localStorage.removeItem(LS+'-key')}catch(_){}}
+async function loadKey(){try{const v=localStorage.getItem(LS+'-key');if(v)return await crypto.subtle.importKey('raw',ub64(v),'AES-GCM',true,['encrypt','decrypt'])}catch(_){}return null}
+async function enc(o){const iv=crypto.getRandomValues(new Uint8Array(12));return{enc:{iv:b64(iv),ct:b64(await crypto.subtle.encrypt({name:'AES-GCM',iv},encKey,te(JSON.stringify(o))))}}}
+async function dec(d){return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(d.enc.iv)},encKey,ub64(d.enc.ct))))}
+async function applyDraft(){
+  const seq=++draftSeq,d=draftRaw;if(dirty.draft)return;
+  if(d?.enc){
+    if(!encKey){draftLocked=true;return render()}
+    try{const o=await dec(d);if(seq!==draftSeq||dirty.draft)return;S.draft=o;draftLocked=false}catch(_){forgetKey();draftLocked=true;return render()}
+  }else{
+    S.draft=d?structuredClone(d):{rounds:[]};draftLocked=!!(lock?.hash&&!encKey);
+    if(d&&lock?.hash&&encKey){if(!S.draft.rounds)S.draft.rounds=[];save('draft',x=>x)}
+  }
+  if(!S.draft.rounds)S.draft.rounds=[];render();
+}
+function flush(k){
+  clearTimeout(T[k]);
+  Q[k]=(Q[k]||Promise.resolve()).then(async()=>{
+    const snap=S[k];
+    if(k==='draft'&&lock?.hash&&!encKey){dirty[k]=false;return}
+    try{await R[k].set(k==='draft'&&lock?.hash?await enc(snap):snap)}catch(e){if(k==='mine'){cantWrite=true;render()}else toast("Couldn't save that change. Try again in a moment.")}
+    if(S[k]===snap){dirty[k]=false;if(k==='draft'&&isHost)render()}
+  });
+}
+const lines=t=>String(t||'').split('\n').map(s=>s.trim()).filter(Boolean);
+const sum=o=>Object.values(o||{}).reduce((a,b)=>a+(+b||0),0);
+const fmt=n=>Number.isInteger(n)?String(n):n.toFixed(1);
+const parseQ=t=>lines(t).map(l=>{const p=l.split('|').map(x=>x.trim());return{q:p[0],acc:p.slice(1).filter(Boolean)}});
+const qsOf=t=>parseQ(t).map(x=>x.q);
+const keyFor=rid=>{const d=(S.draft.rounds||[]).find(x=>x.id===rid);return d?parseQ(d.text).map(x=>x.acc):[]};
+const NUMW={zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19,twenty:20};
+const nrm=v=>String(v||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/&/g,' and ').replace(/[^a-z0-9 ]+/g,' ').replace(/\b(the|a|an)\b/g,' ').replace(/\b[a-z]+\b/g,w=>w in NUMW?String(NUMW[w]):w).replace(/\s+/g,' ').trim();
+function lev(a,b){if(Math.abs(a.length-b.length)>3)return 9;let p=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[b.length]}
+function judge(ans,acc){
+  const a=nrm(ans);if(!a)return 0;
+  const ks=acc.map(nrm).filter(Boolean);if(!ks.length)return null;
+  for(const k of ks)if(a===k||a.replace(/ /g,'')===k.replace(/ /g,''))return 1;
+  for(const k of ks){
+    if(/^\d+$/.test(k)&&/^\d+$/.test(a))continue;
+    if(k.length>=4&&lev(a,k)<=Math.max(1,Math.floor(k.length/4)))return'?';
+    const aw=a.split(' '),kw=k.split(' ');
+    if(kw.every(w=>aw.includes(w)))return'?';
+    if(a.length>=3&&aw.every(w=>kw.includes(w)))return'?';
+  }
+  return 0;
+}
+function autoMark(L,rid){
+  const rd=L.rounds.find(r=>r.id===rid);if(!rd)return{done:0,flag:0};const key=keyFor(rid);let done=0,flag=0;
+  for(const id of Object.keys(teams)){
+    const ans=teams[id]?.ans?.[rid]||[];
+    rd.qs.forEach((_,qi)=>{
+      if(!key[qi]?.length)return;
+      const M=((L.marks[id]=L.marks[id]||{})[rid]=L.marks[id][rid]||{}),A=((L.am[id]=L.am[id]||{})[rid]=L.am[id][rid]||{}),F=((L.flags[id]=L.flags[id]||{})[rid]=L.flags[id][rid]||{});
+      if(M[qi]!==undefined&&!A[qi])return;
+      const v=judge(ans[qi],key[qi]);
+      if(v==='?'){delete M[qi];delete A[qi];F[qi]=1;flag++}else if(v!==null){M[qi]=v;A[qi]=1;delete F[qi];done++}
+    });
+  }
+  return{done,flag};
+}
+const flagsIn=rid=>Object.values(S.live.flags||{}).reduce((n,t)=>n+Object.keys(t?.[rid]||{}).length,0);
+function revealAns(L,rid,all){const rd=L.rounds.find(r=>r.id===rid),key=keyFor(rid);L.ansN=L.ansN||{};L.keys=L.keys||{};
+  const n=all?rd.qs.length:Math.min(rd.qs.length,(L.ansN[rid]||0)+1);const k=(L.keys[rid]||[]).slice();
+  for(let i=0;i<n;i++)if(k[i]==null)k[i]=key[i]?.[0]||'';L.keys[rid]=k;L.ansN[rid]=n}
+const shownN=rd=>Math.min(rd.qs.length,S.live.shown?.[rd.id]??rd.qs.length);
+const roundOf=id=>S.live.rounds.find(r=>r.id===id);
+const rnum=id=>S.live.rounds.findIndex(r=>r.id===id)+1;
+function status(id){const L=S.live;if(L.open===id)return'open';if(L.revealed.includes(id))return'revealed';if(L.closed.includes(id))return'closed';return'draft'}
+const LBL={draft:'Draft · hidden from teams',open:'Answers open',closed:'Closed',revealed:'Scores shown'};
+function teamIds(){const src=isHost?Object.fromEntries(Object.entries(teams).map(([k,v])=>[k,v.name])):S.live.names;return Object.keys(src).sort((a,b)=>String(src[a]).localeCompare(String(src[b])))}
+const tname=id=>(isHost?teams[id]?.name:null)||S.live.names[id]||'Unnamed team';
+function totals(rids){return Object.keys(S.live.names).map(id=>({id,name:S.live.names[id],per:rids.map(r=>sum(S.live.marks[id]?.[r])),get t(){return this.per.reduce((a,b)=>a+b,0)}})).sort((a,b)=>b.t-a.t||String(a.name).localeCompare(String(b.name)))}
+
+let painting=false,ptrDown=false,pendingRender=false;
+function paint(html){
+  painting=true;try{paint0(html)}finally{painting=false}
+}
+function paint0(html){
+  const a=document.activeElement,id=a&&a.id,v=a&&'value' in a?a.value:null,s=a?.selectionStart,e=a?.selectionEnd;
+  app.innerHTML=html;
+  if(id){const n=document.getElementById(id);if(n){if(v!=null&&'value' in n)n.value=v;n.focus({preventScroll:true});try{n.setSelectionRange(s,e)}catch(_){}}}
+}
+function route(){return location.hash.slice(1)||(isHost?'rounds':'sheet')}
+function header(){
+  const r=route(),tabs=isHost?[['rounds','Rounds'],['marking','Marking'],['board','Leaderboard']]:[['sheet','Answer sheet'],['board','Leaderboard']];
+  const title=isHost?`<input id="qt" aria-label="Quiz title" value="${esc(S.live.title)}" maxlength="60">`:esc(S.live.title);
+  const sub=isHost?(isOwner?'You are the host. Teams see only the rounds you send.':'Host mode. Teams see only the rounds you send. <a href="#leave" style="color:#fff">Leave host mode</a>'):(S.mine?.name?`Playing as <b>${esc(S.mine.name)}</b> · rejoin code <b>${esc(me)}</b>`:'Register your team to get your answer sheet.');
+  const h=`<div><h1>${title}</h1><p class="sub">${sub}</p></div><nav>${tabs.map(([k,l])=>`<a href="#${k}"${r===k?' aria-current="page"':''}>${l}</a>`).join('')}</nav>`;
+  if(!(isHost&&document.activeElement?.id==='qt'))hd.innerHTML=h;
+}
+function render(){
+  if(ptrDown){pendingRender=true;return}
+  if(!got.live)return;
+  header();const r=route();
+  if(r==='board')return paint(board(true));
+  if(r==='leave'&&isHost&&!isOwner){forgetKey();try{localStorage.removeItem(LS+'-host')}catch(_){}location.hash='';location.reload();return}
+  if(r==='host'&&!isHost)return paint(loginForm());
+  if(isHost&&draftLocked)return paint(unlockForm());
+  if(isHost){if(!got.draft||!got.teams)return;return paint(r==='marking'?marking():rounds())}
+  if(!got.mine)return;paint(sheet()+`<p style="text-align:center"><a href="#host" style="color:#fff">Hosting this quiz? Log in as host</a></p>`);
+}
+
+/* ---------- host: rounds ---------- */
+function teamStrip(){
+  const ids=teamIds(),o=S.live.open,rd=o&&roundOf(o);
+  if(!ids.length)return`<div class="strip">No teams yet. Share this page's link; each team registers on its own screen.</div>`;
+  return`<div class="strip"><b>${ids.length} team${ids.length>1?'s':''}:</b>${ids.map(id=>{const t=teams[id]||{};let s='';
+    if(rd){s=t.sub?.[o]?'handed in':`${(t.ans?.[o]||[]).filter(x=>String(x||'').trim()).length}/${rd.qs.length}`}
+    return`<span class="tm">${esc(t.name)}${s?` <small>${s}</small>`:''}<button data-act="rmteam" data-id="${esc(id)}" class="${pend==='t'+id?'sure':''}" aria-label="Remove ${esc(t.name)}">${pend==='t'+id?'Remove?':'×'}</button></span>`}).join('')}</div>`;
+}
+function rounds(){
+  const D=S.draft.rounds||[];
+  return teamStrip()+`<p style="color:#fff;margin:0 0 18px;max-width:70ch">Write rounds whenever you like. Each one is saved as a draft that teams can't see, until you press <b>Send to teams</b>.</p><div class="grid">${D.map((d,i)=>{const st=status(d.id),lv=roundOf(d.id),pq=parseQ(d.text),qs=pq.map(x=>x.q),nk=pq.filter(x=>x.acc.length).length;
+    const changed=lv&&(lv.title!==(d.title||'')||JSON.stringify(lv.qs)!==JSON.stringify(qs));
+    let b='';
+    if(st==='draft')b+=`<button class="btn acc" data-act="send" data-id="${d.id}"${qs.length?'':' disabled'}>${pend==='s'+d.id?'Send it now?':'Send to teams'}</button>`;
+    if(st==='draft'&&qs.length>1)b+=`<button class="btn gh" data-act="step" data-id="${d.id}">${pend==='p'+d.id?'Send question 1 now?':'Send one question at a time'}</button>`;
+    if(st==='open')b+=nextBtns(lv);
+    if(st==='open')b+=`<button class="btn ${lv&&shownN(lv)<lv.qs.length?'gh':'acc'}" data-act="close" data-id="${d.id}">Close answers</button>`;
+    if(st==='closed')b+=`<button class="btn gh" data-act="send" data-id="${d.id}">Reopen</button>`;
+    if(changed&&qs.length)b+=`<button class="btn" data-act="update" data-id="${d.id}">Update teams' sheet</button>`;
+    if(st!=='draft')b+=`<button class="btn gh" data-act="gomark" data-id="${d.id}">Mark answers</button>`;
+    b+=`<button class="btn warn" data-act="del" data-id="${d.id}">${pend===d.id?'Really delete?':'Delete'}</button>`;
+    return`<article class="card"><div class="rd-h"><span class="no">Round ${i+1}</span><span class="chip ${st}">${LBL[st]}</span></div>
+      <input class="fld" id="t-${d.id}" data-act="title" data-id="${d.id}" value="${esc(d.title)}" placeholder="Round title, e.g. Picture round" maxlength="60">
+      <textarea class="fld" id="q-${d.id}" data-act="qs" data-id="${d.id}" rows="7" placeholder="One question per line. Add the answer after a | to auto-mark it:&#10;What is the capital of France? | Paris&#10;Accept other answers with more |s:&#10;Who painted the Mona Lisa? | Leonardo da Vinci | da Vinci">${esc(d.text)}</textarea>
+      <div class="lbl">${qs.length} question${qs.length===1?'':'s'}${qs.length?` · ${nk===qs.length?'all':nk} with answers`:''}${st==='open'&&lv&&shownN(lv)<lv.qs.length?` · teams can see ${shownN(lv)} of ${lv.qs.length}`:''}${changed?' · edited since sending':''} · ${dirty.draft?'saving…':'saved'}</div><div class="acts">${b}</div></article>`}).join('')}</div>
+    <button class="btn acc" data-act="add">${D.length?'Add another round':'Write your first round'}</button>
+    <section class="card" style="margin-top:32px;max-width:560px"><h2>Reset quiz</h2><p>Removes every team, their answers and all marks and scores. Your rounds are kept and all go back to drafts, ready for a fresh start.</p>
+    <div class="acts"><button class="btn warn" data-act="reset">${pend==='reset'?'Really reset? This can\'t be undone':'Reset quiz'}</button>${pend==='reset'?'<button class="btn gh" data-act="noreset">Cancel</button>':''}</div></section>`+(isOwner?`
+    <form class="card" id="pwf" style="margin-top:32px;max-width:560px"><h2>Host password</h2><p>${lock?.hash?'A host password is set. Your rounds and answers are encrypted with it, and anyone who enters it gets the host screens. Setting a new one logs out other hosts.':'Set a password to encrypt your rounds and answers so teams can\'t read them, and to host from another claude.ai account (it still needs Editor access to this page).'}</p>
+    <input class="fld" id="pw1" type="password" minlength="8" required autocomplete="new-password" placeholder="New host password (8+ characters)"><div class="acts"><button class="btn">${lock?.hash?'Change password':'Set password'}</button>${lock?.hash?`<button type="button" class="btn warn" data-act="clearpw">${pend==='clearpw'?'Really turn off? Rounds will be readable by Editors':'Turn off host password'}</button>`:''}</div></form>`:'');
+}
+function nextBtns(rd){const n=shownN(rd);if(n>=rd.qs.length)return'';
+  return`<button class="btn acc" data-act="next" data-id="${rd.id}">Show question ${n+1} of ${rd.qs.length}</button><button class="btn gh" data-act="showall" data-id="${rd.id}">Show all the rest</button>`}
+function openRound(id,upd,step){
+  const d=S.draft.rounds.find(x=>x.id===id);
+  save('live',L=>{
+    if(upd||!L.rounds.some(r=>r.id===id)){const v={id,title:d.title||'',qs:qsOf(d.text)},i=L.rounds.findIndex(r=>r.id===id);i<0?L.rounds.push(v):L.rounds[i]=v}
+    if(upd)return;
+    L.shown=L.shown||{};if(step)L.shown[id]=1;else delete L.shown[id];
+    if(L.open&&L.open!==id&&!L.closed.includes(L.open))L.closed.push(L.open);
+    L.open=id;L.closed=L.closed.filter(x=>x!==id);
+  });render();
+}
+
+/* ---------- host: marking ---------- */
+function marking(){
+  const L=S.live;if(!L.rounds.length)return`<div class="card"><h2>Nothing to mark yet</h2><p>Send a round from the Rounds tab; answers appear here as teams write them.</p></div>`;
+  if(!roundOf(selRound))selRound=L.open||L.rounds[L.rounds.length-1].id;
+  const rd=roundOf(selRound),st=status(rd.id),ids=teamIds();
+  const pick=`<div class="pick" role="group" aria-label="Round">${L.rounds.map((r,i)=>`<button data-act="sel" data-id="${r.id}" aria-pressed="${r.id===rd.id}">Round ${i+1}${r.title?': '+esc(r.title):''}</button>`).join('')}</div>`;
+  const tots=ids.map(id=>`<span>${esc(tname(id))}: <b>${fmt(sum(L.marks[id]?.[rd.id]))}</b>/${rd.qs.length}${teams[id]?.sub?.[rd.id]?' ✓':''}</span>`).join('');
+  const key=keyFor(rd.id),nf=flagsIn(rd.id),hasKey=key.some(k=>k?.length),an=L.ansN?.[rd.id]||0;
+  const qs=rd.qs.map((q,qi)=>{const rows=ids.filter(id=>!onlyFlag||L.flags?.[id]?.[rd.id]?.[qi]);if(onlyFlag&&!rows.length)return'';
+    return`<div class="mq"><h3><span class="n">${qi+1}</span><span>${esc(q)}</span></h3>${key[qi]?.length?`<div class="key">Answer: <b>${esc(key[qi][0])}</b>${key[qi].length>1?' · also accept: '+key[qi].slice(1).map(esc).join(', '):''}${qi<an?' · shown to teams':''}</div>`:'<div class="key">No answer stored</div>'}${rows.map(id=>{
+    const a=String(teams[id]?.ans?.[rd.id]?.[qi]||'').trim(),m=L.marks[id]?.[rd.id]?.[qi],fl=L.flags?.[id]?.[rd.id]?.[qi],au=L.am?.[id]?.[rd.id]?.[qi]&&m!==undefined;
+    return`<div class="mr${fl?' flag':''}"><span class="tn">${esc(tname(id))}${fl?'<span class="tag">Check this</span>':au?'<span class="tag">auto</span>':''}</span>${a?`<span class="hand">${esc(a)}</span>`:'<span class="none">No answer</span>'}<span class="mk">${[[1,'✓','Correct'],[0.5,'½','Half'],[0,'✗','Wrong']].map(([v,s,l])=>`<button data-act="mark" data-id="${esc(id)}" data-q="${qi}" data-v="${v}" aria-pressed="${m===v}" aria-label="${l}">${s}</button>`).join('')}</span></div>`}).join('')||'<p class="lbl">No teams have joined.</p>'}</div>`}).join('')||'<p>Nothing left to check.</p>';
+  return pick+`<section class="card"><div class="rd-h"><h2>Round ${rnum(rd.id)}${rd.title?': '+esc(rd.title):''}</h2><span class="chip ${st}">${LBL[st]}</span></div>
+    <div class="tots">${tots}</div>
+    ${nf?`<div class="note" style="margin:12px 0 0">${nf} answer${nf>1?'s need':' needs'} your decision: close to the stored answer, but not an exact match. They're highlighted below.</div>`:''}
+    <div class="acts">
+    ${st==='open'?nextBtns(rd)+`<button class="btn" data-act="close" data-id="${rd.id}">Close answers and auto-mark</button>`:''}
+    ${hasKey?`<button class="btn gh" data-act="automark">${st==='open'?'Auto-mark so far':'Auto-mark again'}</button>`:''}
+    ${nf||onlyFlag?`<button class="btn gh" data-act="onlyflag" aria-pressed="${onlyFlag}">${onlyFlag?'Show every answer again':'Show only ones to check'}</button>`:''}
+    <button class="btn gh" data-act="blanks">Mark unmarked as wrong</button></div>
+    ${st!=='open'&&hasKey?`<div class="acts">${an<rd.qs.length?`<button class="btn" data-act="nexta">Show answer ${an+1} of ${rd.qs.length} to teams</button><button class="btn gh" data-act="alla">Show all answers to teams</button>`:'<span class="lbl">All answers shown to teams.</span>'}</div>`:''}
+    <div class="acts">${L.revealed.includes(rd.id)?`<button class="btn gh" data-act="hide">Hide this round's scores</button>`:`<button class="btn acc" data-act="reveal">Reveal scores${nf?` (${nf} unchecked)`:''}</button>`}</div>${qs}</section>`;
+}
+
+/* ---------- board ---------- */
+function board(full){
+  const L=S.live;let pre='';
+  if(full){const ar=L.rounds.filter(r=>(L.ansN?.[r.id]||0)>0&&!L.revealed.includes(r.id)).pop();
+    if(ar){const an=L.ansN[ar.id];pre=`<section class="board"><h2>Round ${rnum(ar.id)} answers${ar.title?': '+esc(ar.title):''}</h2><ol class="alist">${ar.qs.slice(0,an).map((q,i)=>`<li><span class="n">${i+1}</span> ${esc(q)}<b>${esc(L.keys?.[ar.id]?.[i]||'')}</b></li>`).join('')}</ol></section>`}}
+  return pre+board0(full);
+}
+function board0(full){
+  const L=S.live,rids=L.rounds.map(r=>r.id).filter(id=>L.revealed.includes(id));
+  if(!rids.length)return`<section class="board"><h2>Leaderboard</h2><p class="empty">Scores appear here once the host reveals the first round.</p></section>`;
+  const rows=totals(rids),max=Math.max(1,...rows.map(r=>r.t));let rk=0,prev=null;
+  const lb=rows.map((r,i)=>{if(r.t!==prev){rk=i+1;prev=r.t}return`<li${r.id===me&&!isHost?' style="color:var(--acc)"':''}><span class="rk">${rk}</span><span class="nm">${esc(r.name)}</span><span class="bar"><i style="width:${r.t/max*100}%"></i></span><b>${fmt(r.t)}</b></li>`}).join('');
+  const tbl=full?`<div class="scroll"><table><thead><tr><th>Team</th>${rids.map(id=>`<th>R${rnum(id)}</th>`).join('')}<th>Total</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.name)}</td>${r.per.map(v=>`<td>${fmt(v)}</td>`).join('')}<td><b>${fmt(r.t)}</b></td></tr>`).join('')}</tbody></table></div>`:'';
+  return`<section class="board"><h2>Leaderboard after ${rids.length} round${rids.length>1?'s':''}</h2><ol class="lb">${lb}</ol>${tbl}</section>`;
+}
+
+/* ---------- team ---------- */
+function sheet(){
+  const L=S.live,m=S.mine;
+  if(cantWrite)return`<section class="card slip" style="padding:28px"><h2>This screen can't send answers yet</h2><p>You can see the quiz, but your claude.ai account hasn't been given permission to fill in answers. Ask the host to add your account to this page as an <b>Editor</b>, then reload.</p></section>`+board(false);
+  if(!m?.name||renaming)return`<form class="card slip" id="reg" style="padding:28px"><h2>${m?.name?'Change your team name':'Register your team'}</h2><p>Use one screen per team. Your answers save as you type.</p>
+    <input class="fld" id="tn" maxlength="40" required placeholder="Team name" value="${esc(m?.name)}" autocomplete="off"><div class="acts"><button class="btn acc">${m?.name?'Save name':'Join the quiz'}</button>${m?.name?'<button type="button" class="btn gh" data-act="norename">Cancel</button>':''}</div>
+    ${m?.name?'':`<p class="lbl" style="margin-top:22px">Already joined on another screen? Enter your team's rejoin code.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><input class="fld" id="rj" maxlength="6" autocomplete="off" placeholder="e.g. K7QM2X" style="flex:1 1 10em;text-transform:uppercase"><button type="button" class="btn gh" data-act="rejoin" style="margin-top:10px">Rejoin</button></div>`}</form>`;
+  let out='';const o=L.open,rd=o&&roundOf(o);
+  if(rd){const sub=!!m.sub?.[o],ans=m.ans?.[o]||[];
+    out+=`<section class="card slip"><div class="slip-h"><div><div class="lbl">Round ${rnum(o)}</div><h2>${esc(rd.title||'Answer sheet')}</h2></div><div class="lbl">${esc(m.name)}<br><button class="btn gh" style="min-height:36px;padding:0 10px;margin-top:4px" data-act="rename">Change name</button></div></div>
+    ${sub?'<div class="note">Handed in. You can still change answers until the host closes the round.</div>':''}
+    <ol class="qs">${rd.qs.slice(0,shownN(rd)).map((q,i)=>`<li><label for="a-${o}-${i}"><span class="n">${i+1}</span><span>${esc(q)}</span></label><input class="hand" id="a-${o}-${i}" data-act="ans" data-i="${i}" maxlength="160" autocomplete="off" value="${esc(ans[i])}"${sub?' readonly':''}></li>`).join('')}</ol>
+    ${shownN(rd)<rd.qs.length?`<div class="note"><span class="dot"></span>Question ${shownN(rd)+1} of ${rd.qs.length} is on its way…</div>`:''}
+    <div class="slip-f"><span class="lbl">${ans.filter(x=>String(x||'').trim()).length} of ${rd.qs.length} answered · saved as you type</span>${shownN(rd)<rd.qs.length?'':sub?`<button class="btn gh" data-act="unsub">Change answers</button>`:`<button class="btn acc" data-act="sub">Hand in answers</button>`}</div></section>`;
+    if(shownN(rd)>(sheet.lastN||0)&&sheet.lastR===o){setTimeout(()=>{const n=document.getElementById(`a-${o}-${shownN(rd)-1}`);if(n&&!document.activeElement?.matches?.('input,textarea'))n.scrollIntoView({block:'center',behavior:'smooth'})},50)}
+    sheet.lastN=shownN(rd);sheet.lastR=o;
+  }else{
+    const ar=L.rounds.filter(r=>(L.ansN?.[r.id]||0)>0&&!L.revealed.includes(r.id)).pop();
+    if(ar){const an=L.ansN[ar.id],ans=m.ans?.[ar.id]||[];
+      out+=`<section class="card slip"><div class="slip-h"><div><div class="lbl">Round ${rnum(ar.id)} · answers</div><h2>${esc(ar.title||'Round '+rnum(ar.id))}</h2></div><span class="lbl">${an} of ${ar.qs.length} shown</span></div><ol class="qs">${ar.qs.map((q,i)=>`<li><div style="display:flex;gap:10px;font-weight:600"><span class="n">${i+1}</span><span>${esc(q)}</span></div><div class="hand">${esc(ans[i]||'—')}</div>${i<an?`<div class="corr">Answer: ${esc(L.keys?.[ar.id]?.[i]||'')}</div>`:'<div class="lbl">Answer coming up…</div>'}</li>`).join('')}</ol><div class="slip-f"><span class="lbl">Scores come when the host reveals them.</span></div></section>`}
+    out+=`<section class="card slip wait"><h2><span class="dot"></span>Waiting for the next round</h2><p>Team <b>${esc(m.name)}</b> is in. Your answer sheet appears here when the host sends a round.</p><button class="btn gh" data-act="rename">Change team name</button></section>`}
+  const done=L.rounds.filter(r=>L.revealed.includes(r.id)).reverse();
+  out+=board(false);
+  out+=done.map(r=>{const mk=L.marks[me]?.[r.id]||{},ans=m.ans?.[r.id]||[];
+    return`<section class="card slip"><div class="slip-h"><div><div class="lbl">Round ${rnum(r.id)} · marked</div><h2>${esc(r.title||'Round '+rnum(r.id))}</h2></div><span class="res">${fmt(sum(mk))}/${r.qs.length}</span></div><ol class="qs">${r.qs.map((q,i)=>{const v=mk[i];
+      return`<li><div style="display:flex;gap:10px;font-weight:600"><span class="n">${i+1}</span><span>${esc(q)}</span></div><div style="display:flex;justify-content:space-between;gap:10px"><span class="hand">${esc(ans[i]||'—')}</span><span class="res ${v===1?'m1':v===0.5?'mh':v===0?'m0':''}">${v===1?'✓':v===0.5?'½':v===0?'✗':''}</span></div>${L.keys?.[r.id]?.[i]?`<div class="corr">Answer: ${esc(L.keys[r.id][i])}</div>`:''}</li>`}).join('')}</ol></section>`}).join('');
+  return out;
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b||b.tagName==='INPUT'||b.tagName==='TEXTAREA')return;
+  const a=b.dataset.act,id=b.dataset.id;
+  if(a!=='del'&&a!=='rmteam'&&a!=='send'&&a!=='reset'&&a!=='step'&&a!=='clearpw')pend=null;
+  if(a==='add'){save('draft',d=>{(d.rounds=d.rounds||[]).push({id:'r'+Date.now().toString(36),title:'',text:''})});flush('draft');render()}
+  else if(a==='send'){if(status(id)==='draft'&&pend!=='s'+id){pend='s'+id;return render()}pend=null;openRound(id,false)}
+  else if(a==='update'){openRound(id,true);toast("Teams' sheets updated.")}
+  else if(a==='close'){let res;save('live',L=>{if(L.open===id)L.open=null;if(!L.closed.includes(id))L.closed.push(id);res=autoMark(L,id)});render();
+    if(res.done||res.flag)toast(`Answers closed. Auto-marked ${res.done}${res.flag?`; ${res.flag} need${res.flag>1?'':'s'} your decision on the Marking tab`:''}.`)}
+  else if(a==='automark'){let res;save('live',L=>{res=autoMark(L,selRound)});render();toast(`Auto-marked ${res.done}${res.flag?`; ${res.flag} to check`:''}. Marks you set yourself are kept.`)}
+  else if(a==='onlyflag'){onlyFlag=!onlyFlag;render()}
+  else if(a==='nexta'||a==='alla'){save('live',L=>revealAns(L,selRound,a==='alla'));render()}
+  else if(a==='gomark'){selRound=id;location.hash='marking'}
+  else if(a==='del'){if(pend!==id){pend=id;return render()}pend=null;
+    save('draft',d=>{d.rounds=d.rounds.filter(r=>r.id!==id)});flush('draft');
+    if(roundOf(id)||S.live.open===id)save('live',L=>{L.rounds=L.rounds.filter(r=>r.id!==id);if(L.open===id)L.open=null;L.closed=L.closed.filter(x=>x!==id);L.revealed=L.revealed.filter(x=>x!==id)});render()}
+  else if(a==='rmteam'){if(pend!=='t'+id){pend='t'+id;return render()}pend=null;db.doc('teams/'+id).delete().catch(()=>toast("Couldn't remove that team."))}
+  else if(a==='sel'){selRound=id;render()}
+  else if(a==='noreset')render();
+  else if(a==='step'){if(pend!=='p'+id){pend='p'+id;return render()}pend=null;openRound(id,false,true)}
+  else if(a==='next'){save('live',L=>{const rd=L.rounds.find(r=>r.id===id);L.shown=L.shown||{};L.shown[id]=Math.min(rd.qs.length,(L.shown[id]??rd.qs.length)+1)});render()}
+  else if(a==='showall'){save('live',L=>{if(L.shown)delete L.shown[id]});render()}
+  else if(a==='reset'){if(pend!=='reset'){pend='reset';return render()}pend=null;
+    const ids=Object.keys(teams);
+    Promise.all(ids.map(t=>db.doc('teams/'+t).delete())).then(()=>{
+      save('live',L=>{const title=L.title;for(const k of Object.keys(L))delete L[k];Object.assign(L,norm({title}))});selRound=null;render();toast('Quiz reset. Your rounds are back to drafts.')
+    }).catch(()=>toast("Couldn't finish the reset. Try again."))}
+  else if(a==='mark'){const q=b.dataset.q,v=+b.dataset.v;save('live',L=>{const t=L.marks[id]=L.marks[id]||{},r=t[selRound]=t[selRound]||{};if(r[q]===v&&!L.am?.[id]?.[selRound]?.[q])delete r[q];else r[q]=v;
+    if(L.am?.[id]?.[selRound])delete L.am[id][selRound][q];if(L.flags?.[id]?.[selRound])delete L.flags[id][selRound][q]});render()}
+  else if(a==='blanks'){const rd=roundOf(selRound);save('live',L=>{for(const t of teamIds()){const r=((L.marks[t]=L.marks[t]||{})[selRound]=L.marks[t][selRound]||{});rd.qs.forEach((_,i)=>{if(r[i]===undefined)r[i]=0})}});render()}
+  else if(a==='reveal'){save('live',L=>{if(!L.revealed.includes(selRound))L.revealed.push(selRound);if(keyFor(selRound).some(k=>k?.length))revealAns(L,selRound,true)});render();toast('Scores revealed to all teams.')}
+  else if(a==='hide'){save('live',L=>{L.revealed=L.revealed.filter(x=>x!==selRound)});render()}
+  else if(a==='sub'||a==='unsub'){const o=S.live.open;save('mine',m=>{m.sub=m.sub||{};m.sub[o]=a==='sub'});flush('mine');render()}
+  else if(a==='rename'){renaming=true;render()}
+  else if(a==='norename'){renaming=false;render()}
+  else if(a==='clearpw'){if(pend!=='clearpw'){pend='clearpw';return render()}pend=null;db.doc('lock/host').set({}).then(()=>{lock=null;forgetKey();save('draft',x=>x);flush('draft');toast('Host password turned off. Rounds are no longer encrypted.');render()}).catch(()=>toast("Couldn't change the password."))}
+  else if(a==='rejoin'){const c=$('#rj').value.trim().toUpperCase();if(!/^[A-Z0-9]{6}$/.test(c))return toast('Rejoin codes are 6 letters and numbers.');db.doc('teams/'+c).get().then(s=>{if(!s.exists)return toast('No team found with that code.');setCode(c);watchMine(c)}).catch(()=>toast("Couldn't check that code."))}
+});
+document.addEventListener('input',e=>{
+  const t=e.target,a=t.dataset.act;
+  if(t.id==='qt')save('live',L=>{L.title=t.value},700);
+  else if(a==='title')save('draft',d=>{d.rounds.find(r=>r.id===t.dataset.id).title=t.value},600);
+  else if(a==='qs'){save('draft',d=>{d.rounds.find(r=>r.id===t.dataset.id).text=t.value},600);const c=t.closest('.card').querySelector('.lbl'),n=lines(t.value).length;c.textContent=`${n} question${n===1?'':'s'} · saving…`}
+  else if(a==='ans'){const o=S.live.open;save('mine',m=>{m.ans=m.ans||{};const r=m.ans[o]=(m.ans[o]||[]).slice();while(r.length<roundOf(o).qs.length)r.push('');r[+t.dataset.i]=t.value},700)}
+});
+addEventListener('pointerdown',()=>{ptrDown=true},true);
+addEventListener('pointerup',()=>{ptrDown=false;if(pendingRender){pendingRender=false;setTimeout(render,0)}},true);
+addEventListener('pointercancel',()=>{ptrDown=false;if(pendingRender){pendingRender=false;setTimeout(render,0)}},true);
+document.addEventListener('focusout',e=>{if(painting)return;const a=e.target.dataset?.act;if(a==='title'||a==='qs'){flush('draft');setTimeout(()=>{if(!ptrDown)render();else pendingRender=true},0)}else if(a==='ans')flush('mine');else if(e.target.id==='qt')flush('live')});
+document.addEventListener('submit',async e=>{e.preventDefault();
+  if(e.target.id==='pwf'){const pw=$('#pw1').value;if(pw.length<8)return toast('Use at least 8 characters.');const salt=newCode()+newCode(),iter=200000;
+    try{const h=await derive(pw,salt,iter),k=await deriveKey(pw,salt,iter);await db.doc('lock/host').set({salt,iter,hash:h});lock={salt,iter,hash:h};
+      try{localStorage.setItem(LS+'-host',h)}catch(_){}
+      await keepKey(k);save('draft',x=>x);flush('draft');toast('Host password saved. Your rounds and answers are now encrypted with it.');render()}catch(_){toast("Couldn't save the password.")}return}
+  if(e.target.id==='hostf'){const pw=$('#hpw').value;if(!lock?.hash)return;const b=e.target.querySelector('button');b.disabled=true;b.textContent='Checking…';
+    const h=await derive(pw,lock.salt,lock.iter);
+    if(h!==lock.hash){b.disabled=false;b.textContent=b.dataset.t||'Try again';return toast('Wrong password.')}
+    try{localStorage.setItem(LS+'-host',h)}catch(_){}
+    await keepKey(await deriveKey(pw,lock.salt,lock.iter));if(got.draft)applyDraft();
+    startHost(()=>toast("Couldn't load the host data. Check this account has Editor access."));location.hash='rounds';render();return}
+  const n=$('#tn').value.trim().slice(0,40);if(!n)return;renaming=false;save('mine',m=>{m.name=n;m.ans=m.ans||{};m.sub=m.sub||{}});flush('mine');render()});
+addEventListener('hashchange',()=>{pend=null;render()});
+
+function syncNames(){
+  if(!isHost||!got.live||!got.teams)return;
+  const n=Object.fromEntries(Object.entries(teams).map(([k,v])=>[k,String(v.name||'')]));
+  const key=o=>JSON.stringify(Object.entries(o).sort());
+  if(key(n)!==key(S.live.names))save('live',L=>{L.names=n});
+}
+const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('');
+async function derive(pw,salt,iter){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);return hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:new TextEncoder().encode(salt),iterations:iter},k,256))}
+function unlockForm(){return`<form class="card slip" id="hostf" style="padding:28px"><h2>Unlock your rounds</h2><p>Your rounds and answers are encrypted with the host password, so teams can't read them. Enter it once on this device to unlock them.</p>
+  <input class="fld" id="hpw" type="password" required autocomplete="current-password" placeholder="Host password"><div class="acts"><button class="btn acc">Unlock</button></div></form>`}
+function loginForm(){
+  if(!lock?.hash)return`<section class="card slip" style="padding:28px"><h2>Host mode isn't set up</h2><p>The quiz owner needs to set a host password first, from their own account on this page.</p><a class="btn gh" href="#sheet" style="display:inline-flex;align-items:center;text-decoration:none">Back to answer sheet</a></section>`;
+  return`<form class="card slip" id="hostf" style="padding:28px"><h2>Log in as host</h2><p>Enter the host password. Your claude.ai account also needs Editor access to this page.</p>
+  <input class="fld" id="hpw" type="password" required autocomplete="current-password" placeholder="Host password"><div class="acts"><button class="btn acc">Log in</button><a class="btn gh" href="#sheet" style="display:inline-flex;align-items:center;text-decoration:none">Cancel</a></div></form>`;
+}
+function startHost(onErr){
+  isHost=true;if(hostStarted)return;hostStarted=true;
+  R.draft=db.doc('draft/rounds');
+  R.draft.onSnapshot(s=>{got.draft=true;draftRaw=s.exists?s.data():null;applyDraft()},onErr);
+  db.collection('teams').onSnapshot(s=>{teams={};s.docs.forEach(d=>{teams[d.id]=d.data()});got.teams=true;syncNames();render()},onErr);
+}
+let unMine=null;
+function watchMine(c){
+  if(unMine)unMine();me=c;got.mine=false;S.mine=null;dirty.mine=false;
+  R.mine=db.doc('teams/'+c);
+  unMine=R.mine.onSnapshot(s=>{got.mine=true;if(!dirty.mine)S.mine=s.exists?structuredClone(s.data()):null;render()},()=>{got.mine=true;render()});
+}
+function fail(t){app.innerHTML=`<div class="msg">${esc(t)}</div>`}
+(async()=>{
+  const timer=setTimeout(()=>{if(!got.live)fail('Still connecting… Make sure you are signed in to claude.ai, then reload.')},10000);
+  const onErr=()=>{clearTimeout(timer);fail("Couldn't reach the quiz. Check you're signed in to claude.ai and that the host has shared this page with you.")};
+  if(!window.claude?.use){clearTimeout(timer);return fail('Open this page from its claude.ai link to join the quiz.')}
+  db=await claude.use('db');user=await claude.use('user');
+  if(!db){clearTimeout(timer);return fail('Sign in to claude.ai, then reload this page to join the quiz.')}
+  isOwner=(await user?.isOwner?.())??false;
+  try{const ls=await db.doc('lock/host').get();lock=ls.exists?ls.data():null}catch(_){lock=null}
+  let hk=null;try{hk=localStorage.getItem(LS+'-host')}catch(_){}
+  if(lock?.hash)encKey=await loadKey();
+  isHost=isOwner||!!(lock?.hash&&hk===lock.hash);
+  R.live=db.doc('live/state');
+  R.live.onSnapshot(s=>{clearTimeout(timer);got.live=true;if(!dirty.live)S.live=norm(s.exists?s.data():null);syncNames();render()},onErr);
+  if(isHost)startHost(onErr);
+  else{
+    if((await user?.can?.('data.write'))===false)cantWrite=true;
+    let c=getCode();if(!c){c=newCode();setCode(c)}
+    watchMine(c);
+  }
+})();
+}
+</script>
+</body>
+</html>
