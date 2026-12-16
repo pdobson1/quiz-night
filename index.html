@@ -81,6 +81,9 @@ textarea.fld{resize:vertical;line-height:1.6}
 .corr{font-size:15px;font-weight:600;color:var(--ok);margin-top:2px}
 .alist{list-style:none;margin:0 0 28px;padding:0;display:grid;gap:10px}.alist li{background:var(--p);color:var(--ink);border-radius:12px;padding:12px 16px;font-size:clamp(17px,2.2vw,24px)}
 .alist li b{display:block;color:var(--ok);font-size:1.15em}
+.still{display:block;width:100%;max-height:60vh;object-fit:contain;border-radius:8px;margin:8px 0;background:var(--ln)}.still.sm{max-width:360px}
+.pq{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--ln)}.pq .pqt{flex:1;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pq img{width:72px;height:44px;object-fit:cover;border-radius:4px;flex:none;background:var(--ln)}.pq .btn{min-height:40px;padding:0 12px;font-size:14px;flex:none}
 .tots{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 6px}
 .tots span{background:var(--ln);border-radius:8px;padding:4px 10px;font-weight:600}
 .mq{border-top:1px solid var(--ln);padding:16px 0 8px}
@@ -124,7 +127,7 @@ const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const app=$('#app'),hd=$('#hd');
 const S={live:null,draft:{rounds:[]},mine:null},R={},Q={},T={},dirty={},got={};
-let onlyFlag=false,db,user,me,isOwner=false,lock=null,hostStarted=false,isHost=false,teams={},selRound=null,pend=null,renaming=false,cantWrite=false;
+let assets=null,picsOpen={},onlyFlag=false,db,user,me,isOwner=false,lock=null,hostStarted=false,isHost=false,teams={},selRound=null,pend=null,renaming=false,cantWrite=false;
 const LS='quiz-team-'+location.pathname;
 const newCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b%32]).join('');
 function getCode(){try{return localStorage.getItem(LS)}catch(_){return null}}
@@ -171,6 +174,9 @@ function flush(k){
 const lines=t=>String(t||'').split('\n').map(s=>s.trim()).filter(Boolean);
 const sum=o=>Object.values(o||{}).reduce((a,b)=>a+(+b||0),0);
 const fmt=n=>Number.isInteger(n)?String(n):n.toFixed(1);
+const okId=v=>typeof v==='string'&&/^[A-Za-z0-9_-]{8,64}$/.test(v);
+const pic=(id,cls)=>okId(id)?`<img class="${cls}" src="/_blob/${id}" alt="Picture for this question" loading="lazy">`:'';
+const imgsOf=(d,n)=>Object.fromEntries(Object.entries(d.imgs||{}).filter(([k,v])=>+k<n&&okId(v)));
 const parseQ=t=>lines(t).map(l=>{const p=l.split('|').map(x=>x.trim());return{q:p[0],acc:p.slice(1).filter(Boolean)}});
 const qsOf=t=>parseQ(t).map(x=>x.q);
 const keyFor=rid=>{const d=(S.draft.rounds||[]).find(x=>x.id===rid);return d?parseQ(d.text).map(x=>x.acc):[]};
@@ -257,7 +263,9 @@ function teamStrip(){
 function rounds(){
   const D=S.draft.rounds||[];
   return teamStrip()+`<p style="color:#fff;margin:0 0 18px;max-width:70ch">Write rounds whenever you like. Each one is saved as a draft that teams can't see, until you press <b>Send to teams</b>.</p><div class="grid">${D.map((d,i)=>{const st=status(d.id),lv=roundOf(d.id),pq=parseQ(d.text),qs=pq.map(x=>x.q),nk=pq.filter(x=>x.acc.length).length;
-    const changed=lv&&(lv.title!==(d.title||'')||JSON.stringify(lv.qs)!==JSON.stringify(qs));
+    const im=imgsOf(d,qs.length),ni=Object.keys(im).length;
+    const changed=lv&&(lv.title!==(d.title||'')||JSON.stringify(lv.qs)!==JSON.stringify(qs)||JSON.stringify(lv.imgs||{})!==JSON.stringify(im));
+    const pics=assets&&qs.length?`<button class="btn gh" style="margin-top:10px" data-act="pics" data-id="${d.id}" aria-expanded="${!!picsOpen[d.id]}">${picsOpen[d.id]?'Hide pictures':'Pictures'}${ni?` (${ni})`:''}</button>${picsOpen[d.id]?`<div style="margin-top:8px">${qs.map((q,i)=>`<div class="pq"><span class="n">${i+1}</span><span class="pqt">${esc(q)}</span>${im[i]?pic(im[i],'')+`<button class="btn gh" data-act="unpic" data-id="${d.id}" data-q="${i}" aria-label="Remove picture for question ${i+1}">Remove</button>`:''}<button class="btn${im[i]?' gh':''}" data-act="pic" data-id="${d.id}" data-q="${i}">${im[i]?'Replace':'Add picture'}</button></div>`).join('')}</div>`:''}`:(ni?`<div class="lbl">${ni} picture${ni>1?'s':''}</div>`:'');
     let b='';
     if(st==='draft')b+=`<button class="btn acc" data-act="send" data-id="${d.id}"${qs.length?'':' disabled'}>${pend==='s'+d.id?'Send it now?':'Send to teams'}</button>`;
     if(st==='draft'&&qs.length>1)b+=`<button class="btn gh" data-act="step" data-id="${d.id}">${pend==='p'+d.id?'Send question 1 now?':'Send one question at a time'}</button>`;
@@ -270,7 +278,7 @@ function rounds(){
     return`<article class="card"><div class="rd-h"><span class="no">Round ${i+1}</span><span class="chip ${st}">${LBL[st]}</span></div>
       <input class="fld" id="t-${d.id}" data-act="title" data-id="${d.id}" value="${esc(d.title)}" placeholder="Round title, e.g. Picture round" maxlength="60">
       <textarea class="fld" id="q-${d.id}" data-act="qs" data-id="${d.id}" rows="7" placeholder="One question per line. Add the answer after a | to auto-mark it:&#10;What is the capital of France? | Paris&#10;Accept other answers with more |s:&#10;Who painted the Mona Lisa? | Leonardo da Vinci | da Vinci">${esc(d.text)}</textarea>
-      <div class="lbl">${qs.length} question${qs.length===1?'':'s'}${qs.length?` · ${nk===qs.length?'all':nk} with answers`:''}${st==='open'&&lv&&shownN(lv)<lv.qs.length?` · teams can see ${shownN(lv)} of ${lv.qs.length}`:''}${changed?' · edited since sending':''} · ${dirty.draft?'saving…':'saved'}</div><div class="acts">${b}</div></article>`}).join('')}</div>
+      <div class="lbl">${qs.length} question${qs.length===1?'':'s'}${qs.length?` · ${nk===qs.length?'all':nk} with answers`:''}${st==='open'&&lv&&shownN(lv)<lv.qs.length?` · teams can see ${shownN(lv)} of ${lv.qs.length}`:''}${changed?' · edited since sending':''} · ${dirty.draft?'saving…':'saved'}</div>${pics}<div class="acts">${b}</div></article>`}).join('')}</div>
     <button class="btn acc" data-act="add">${D.length?'Add another round':'Write your first round'}</button>
     <section class="card" style="margin-top:32px;max-width:560px"><h2>Reset quiz</h2><p>Removes every team, their answers and all marks and scores. Your rounds are kept and all go back to drafts, ready for a fresh start.</p>
     <div class="acts"><button class="btn warn" data-act="reset">${pend==='reset'?'Really reset? This can\'t be undone':'Reset quiz'}</button>${pend==='reset'?'<button class="btn gh" data-act="noreset">Cancel</button>':''}</div></section>`+(isOwner?`
@@ -282,7 +290,7 @@ function nextBtns(rd){const n=shownN(rd);if(n>=rd.qs.length)return'';
 function openRound(id,upd,step){
   const d=S.draft.rounds.find(x=>x.id===id);
   save('live',L=>{
-    if(upd||!L.rounds.some(r=>r.id===id)){const v={id,title:d.title||'',qs:qsOf(d.text)},i=L.rounds.findIndex(r=>r.id===id);i<0?L.rounds.push(v):L.rounds[i]=v}
+    if(upd||!L.rounds.some(r=>r.id===id)){const q0=qsOf(d.text),v={id,title:d.title||'',qs:q0,imgs:imgsOf(d,q0.length)},i=L.rounds.findIndex(r=>r.id===id);i<0?L.rounds.push(v):L.rounds[i]=v}
     if(upd)return;
     L.shown=L.shown||{};if(step)L.shown[id]=1;else delete L.shown[id];
     if(L.open&&L.open!==id&&!L.closed.includes(L.open))L.closed.push(L.open);
@@ -299,7 +307,7 @@ function marking(){
   const tots=ids.map(id=>`<span>${esc(tname(id))}: <b>${fmt(sum(L.marks[id]?.[rd.id]))}</b>/${rd.qs.length}${teams[id]?.sub?.[rd.id]?' ✓':''}</span>`).join('');
   const key=keyFor(rd.id),nf=flagsIn(rd.id),hasKey=key.some(k=>k?.length),an=L.ansN?.[rd.id]||0;
   const qs=rd.qs.map((q,qi)=>{const rows=ids.filter(id=>!onlyFlag||L.flags?.[id]?.[rd.id]?.[qi]);if(onlyFlag&&!rows.length)return'';
-    return`<div class="mq"><h3><span class="n">${qi+1}</span><span>${esc(q)}</span></h3>${key[qi]?.length?`<div class="key">Answer: <b>${esc(key[qi][0])}</b>${key[qi].length>1?' · also accept: '+key[qi].slice(1).map(esc).join(', '):''}${qi<an?' · shown to teams':''}</div>`:'<div class="key">No answer stored</div>'}${rows.map(id=>{
+    return`<div class="mq"><h3><span class="n">${qi+1}</span><span>${esc(q)}</span></h3>${pic(rd.imgs?.[qi],'still sm')}${key[qi]?.length?`<div class="key">Answer: <b>${esc(key[qi][0])}</b>${key[qi].length>1?' · also accept: '+key[qi].slice(1).map(esc).join(', '):''}${qi<an?' · shown to teams':''}</div>`:'<div class="key">No answer stored</div>'}${rows.map(id=>{
     const a=String(teams[id]?.ans?.[rd.id]?.[qi]||'').trim(),m=L.marks[id]?.[rd.id]?.[qi],fl=L.flags?.[id]?.[rd.id]?.[qi],au=L.am?.[id]?.[rd.id]?.[qi]&&m!==undefined;
     return`<div class="mr${fl?' flag':''}"><span class="tn">${esc(tname(id))}${fl?'<span class="tag">Check this</span>':au?'<span class="tag">auto</span>':''}</span>${a?`<span class="hand">${esc(a)}</span>`:'<span class="none">No answer</span>'}<span class="mk">${[[1,'✓','Correct'],[0.5,'½','Half'],[0,'✗','Wrong']].map(([v,s,l])=>`<button data-act="mark" data-id="${esc(id)}" data-q="${qi}" data-v="${v}" aria-pressed="${m===v}" aria-label="${l}">${s}</button>`).join('')}</span></div>`}).join('')||'<p class="lbl">No teams have joined.</p>'}</div>`}).join('')||'<p>Nothing left to check.</p>';
   return pick+`<section class="card"><div class="rd-h"><h2>Round ${rnum(rd.id)}${rd.title?': '+esc(rd.title):''}</h2><span class="chip ${st}">${LBL[st]}</span></div>
@@ -318,7 +326,7 @@ function marking(){
 function board(full){
   const L=S.live;let pre='';
   if(full){const ar=L.rounds.filter(r=>(L.ansN?.[r.id]||0)>0&&!L.revealed.includes(r.id)).pop();
-    if(ar){const an=L.ansN[ar.id];pre=`<section class="board"><h2>Round ${rnum(ar.id)} answers${ar.title?': '+esc(ar.title):''}</h2><ol class="alist">${ar.qs.slice(0,an).map((q,i)=>`<li><span class="n">${i+1}</span> ${esc(q)}<b>${esc(L.keys?.[ar.id]?.[i]||'')}</b></li>`).join('')}</ol></section>`}}
+    if(ar){const an=L.ansN[ar.id];pre=`<section class="board"><h2>Round ${rnum(ar.id)} answers${ar.title?': '+esc(ar.title):''}</h2><ol class="alist">${ar.qs.slice(0,an).map((q,i)=>`<li><span class="n">${i+1}</span> ${esc(q)}${pic(ar.imgs?.[i],'still sm')}<b>${esc(L.keys?.[ar.id]?.[i]||'')}</b></li>`).join('')}</ol></section>`}}
   return pre+board0(full);
 }
 function board0(full){
@@ -341,7 +349,7 @@ function sheet(){
   if(rd){const sub=!!m.sub?.[o],ans=m.ans?.[o]||[];
     out+=`<section class="card slip"><div class="slip-h"><div><div class="lbl">Round ${rnum(o)}</div><h2>${esc(rd.title||'Answer sheet')}</h2></div><div class="lbl">${esc(m.name)}<br><button class="btn gh" style="min-height:36px;padding:0 10px;margin-top:4px" data-act="rename">Change name</button></div></div>
     ${sub?'<div class="note">Handed in. You can still change answers until the host closes the round.</div>':''}
-    <ol class="qs">${rd.qs.slice(0,shownN(rd)).map((q,i)=>`<li><label for="a-${o}-${i}"><span class="n">${i+1}</span><span>${esc(q)}</span></label><input class="hand" id="a-${o}-${i}" data-act="ans" data-i="${i}" maxlength="160" autocomplete="off" value="${esc(ans[i])}"${sub?' readonly':''}></li>`).join('')}</ol>
+    <ol class="qs">${rd.qs.slice(0,shownN(rd)).map((q,i)=>`<li><label for="a-${o}-${i}"><span class="n">${i+1}</span><span>${esc(q)}</span></label>${pic(rd.imgs?.[i],'still')}<input class="hand" id="a-${o}-${i}" data-act="ans" data-i="${i}" maxlength="160" autocomplete="off" value="${esc(ans[i])}"${sub?' readonly':''}></li>`).join('')}</ol>
     ${shownN(rd)<rd.qs.length?`<div class="note"><span class="dot"></span>Question ${shownN(rd)+1} of ${rd.qs.length} is on its way…</div>`:''}
     <div class="slip-f"><span class="lbl">${ans.filter(x=>String(x||'').trim()).length} of ${rd.qs.length} answered · saved as you type</span>${shownN(rd)<rd.qs.length?'':sub?`<button class="btn gh" data-act="unsub">Change answers</button>`:`<button class="btn acc" data-act="sub">Hand in answers</button>`}</div></section>`;
     if(shownN(rd)>(sheet.lastN||0)&&sheet.lastR===o){setTimeout(()=>{const n=document.getElementById(`a-${o}-${shownN(rd)-1}`);if(n&&!document.activeElement?.matches?.('input,textarea'))n.scrollIntoView({block:'center',behavior:'smooth'})},50)}
@@ -349,13 +357,13 @@ function sheet(){
   }else{
     const ar=L.rounds.filter(r=>(L.ansN?.[r.id]||0)>0&&!L.revealed.includes(r.id)).pop();
     if(ar){const an=L.ansN[ar.id],ans=m.ans?.[ar.id]||[];
-      out+=`<section class="card slip"><div class="slip-h"><div><div class="lbl">Round ${rnum(ar.id)} · answers</div><h2>${esc(ar.title||'Round '+rnum(ar.id))}</h2></div><span class="lbl">${an} of ${ar.qs.length} shown</span></div><ol class="qs">${ar.qs.map((q,i)=>`<li><div style="display:flex;gap:10px;font-weight:600"><span class="n">${i+1}</span><span>${esc(q)}</span></div><div class="hand">${esc(ans[i]||'—')}</div>${i<an?`<div class="corr">Answer: ${esc(L.keys?.[ar.id]?.[i]||'')}</div>`:'<div class="lbl">Answer coming up…</div>'}</li>`).join('')}</ol><div class="slip-f"><span class="lbl">Scores come when the host reveals them.</span></div></section>`}
+      out+=`<section class="card slip"><div class="slip-h"><div><div class="lbl">Round ${rnum(ar.id)} · answers</div><h2>${esc(ar.title||'Round '+rnum(ar.id))}</h2></div><span class="lbl">${an} of ${ar.qs.length} shown</span></div><ol class="qs">${ar.qs.map((q,i)=>`<li><div style="display:flex;gap:10px;font-weight:600"><span class="n">${i+1}</span><span>${esc(q)}</span></div>${pic(ar.imgs?.[i],'still sm')}<div class="hand">${esc(ans[i]||'—')}</div>${i<an?`<div class="corr">Answer: ${esc(L.keys?.[ar.id]?.[i]||'')}</div>`:'<div class="lbl">Answer coming up…</div>'}</li>`).join('')}</ol><div class="slip-f"><span class="lbl">Scores come when the host reveals them.</span></div></section>`}
     out+=`<section class="card slip wait"><h2><span class="dot"></span>Waiting for the next round</h2><p>Team <b>${esc(m.name)}</b> is in. Your answer sheet appears here when the host sends a round.</p><button class="btn gh" data-act="rename">Change team name</button></section>`}
   const done=L.rounds.filter(r=>L.revealed.includes(r.id)).reverse();
   out+=board(false);
   out+=done.map(r=>{const mk=L.marks[me]?.[r.id]||{},ans=m.ans?.[r.id]||[];
     return`<section class="card slip"><div class="slip-h"><div><div class="lbl">Round ${rnum(r.id)} · marked</div><h2>${esc(r.title||'Round '+rnum(r.id))}</h2></div><span class="res">${fmt(sum(mk))}/${r.qs.length}</span></div><ol class="qs">${r.qs.map((q,i)=>{const v=mk[i];
-      return`<li><div style="display:flex;gap:10px;font-weight:600"><span class="n">${i+1}</span><span>${esc(q)}</span></div><div style="display:flex;justify-content:space-between;gap:10px"><span class="hand">${esc(ans[i]||'—')}</span><span class="res ${v===1?'m1':v===0.5?'mh':v===0?'m0':''}">${v===1?'✓':v===0.5?'½':v===0?'✗':''}</span></div>${L.keys?.[r.id]?.[i]?`<div class="corr">Answer: ${esc(L.keys[r.id][i])}</div>`:''}</li>`}).join('')}</ol></section>`}).join('');
+      return`<li><div style="display:flex;gap:10px;font-weight:600"><span class="n">${i+1}</span><span>${esc(q)}</span></div>${pic(r.imgs?.[i],'still sm')}<div style="display:flex;justify-content:space-between;gap:10px"><span class="hand">${esc(ans[i]||'—')}</span><span class="res ${v===1?'m1':v===0.5?'mh':v===0?'m0':''}">${v===1?'✓':v===0.5?'½':v===0?'✗':''}</span></div>${L.keys?.[r.id]?.[i]?`<div class="corr">Answer: ${esc(L.keys[r.id][i])}</div>`:''}</li>`}).join('')}</ol></section>`}).join('');
   return out;
 }
 
@@ -379,6 +387,13 @@ document.addEventListener('click',e=>{
   else if(a==='rmteam'){if(pend!=='t'+id){pend='t'+id;return render()}pend=null;db.doc('teams/'+id).delete().catch(()=>toast("Couldn't remove that team."))}
   else if(a==='sel'){selRound=id;render()}
   else if(a==='noreset')render();
+  else if(a==='pics'){picsOpen[id]=!picsOpen[id];render()}
+  else if(a==='unpic'){const q=b.dataset.q;save('draft',d=>{const R=d.rounds.find(x=>x.id===id);if(R?.imgs)delete R.imgs[q]});flush('draft');render()}
+  else if(a==='pic'){if(!assets)return toast("Picture uploads aren't available here.");const q=b.dataset.q,inp=document.createElement('input');inp.type='file';inp.accept='image/png,image/jpeg,image/gif,image/webp';
+    inp.onchange=async()=>{const f=inp.files&&inp.files[0];if(!f)return;toast('Uploading picture…');
+      try{const res=await assets.upload(f);save('draft',d=>{const R=d.rounds.find(x=>x.id===id);if(R)R.imgs=Object.assign({},R.imgs,{[q]:res.id})});flush('draft');render();toast('Picture added.')}
+      catch(e){toast(e?.code==='too_large'?'That picture is too big (32 MB at most).':e?.code==='unsupported_type'?'Use a PNG, JPEG, GIF or WebP picture.':"Couldn't upload that picture. Try again.")}};
+    inp.click()}
   else if(a==='step'){if(pend!=='p'+id){pend='p'+id;return render()}pend=null;openRound(id,false,true)}
   else if(a==='next'){save('live',L=>{const rd=L.rounds.find(r=>r.id===id);L.shown=L.shown||{};L.shown[id]=Math.min(rd.qs.length,(L.shown[id]??rd.qs.length)+1)});render()}
   else if(a==='showall'){save('live',L=>{if(L.shown)delete L.shown[id]});render()}
@@ -439,6 +454,7 @@ function loginForm(){
   <input class="fld" id="hpw" type="password" required autocomplete="current-password" placeholder="Host password"><div class="acts"><button class="btn acc">Log in</button><a class="btn gh" href="#sheet" style="display:inline-flex;align-items:center;text-decoration:none">Cancel</a></div></form>`;
 }
 function startHost(onErr){
+  if(window.claude?.use)claude.use('assets').then(a=>{assets=a;render()}).catch(()=>{});
   isHost=true;if(hostStarted)return;hostStarted=true;
   R.draft=db.doc('draft/rounds');
   R.draft.onSnapshot(s=>{got.draft=true;draftRaw=s.exists?s.data():null;applyDraft()},onErr);

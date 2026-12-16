@@ -2,7 +2,7 @@
 
 A live pub-quiz page that runs as a Claude artifact. Each team fills in answer sheets on their own screen. The host writes rounds, sends questions (all at once or one at a time), auto-marks against stored answers, reveals answers and shows a leaderboard.
 
-Everything is in `index.html`. It saves quiz data with the artifact `db` capability and identifies the viewer with the `user` capability.
+Everything is in `index.html`. It saves quiz data with the artifact `db` capability, identifies the viewer with the `user` capability, and stores question pictures with the `assets` capability.
 
 ## Capabilities to declare
 
@@ -19,7 +19,8 @@ The page doesn't work until these are declared on the artifact (`declare_capabil
       { "path": "lock",         "read": "admin",    "write": "owner" }
     ]
   },
-  "user": {}
+  "user": {},
+  "assets": {}
 }
 ```
 
@@ -28,7 +29,7 @@ The page doesn't work until these are declared on the artifact (`declare_capabil
 | Path | What it holds | Who writes it |
 |---|---|---|
 | `live/state` | Sent rounds (questions only), which round is open, questions shown so far, marks, auto-mark flags, revealed answers, revealed rounds, team names | Host |
-| `draft/rounds` | Draft rounds with stored answers, encrypted with the host password (AES-GCM, key from PBKDF2) once a password is set | Host |
+| `draft/rounds` | Draft rounds with stored answers and picture ids, encrypted with the host password (AES-GCM, key from PBKDF2) once a password is set | Host |
 | `teams/<code>` | One document per team: name, answers, handed-in rounds. `<code>` is the team's 6-character rejoin code | That team |
 | `lock/host` | Salt and PBKDF2 check value for the host password | Owner |
 
