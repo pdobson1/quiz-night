@@ -218,7 +218,24 @@ async function applyDraft(){
     S.draft=d?structuredClone(d):{rounds:[]};draftLocked=!!(lock?.hash&&!encKey);
     if(d&&lock?.hash&&encKey){if(!S.draft.rounds)S.draft.rounds=[];save('draft',x=>x)}
   }
-  if(!S.draft.rounds)S.draft.rounds=[];render();
+  if(!S.draft.rounds)S.draft.rounds=[];render();tryImport();
+}
+/* rounds staged in draft/import are merged into the (encrypted) drafts once the host has unlocked them */
+let importRaw=null,importing=false;
+function tryImport(){
+  const add=(importRaw?.rounds||[]).filter(r=>r&&typeof r.id==='string');
+  if(importing||!add.length||!got.draft||draftLocked||dirty.draft||(lock?.hash&&!encKey))return;
+  importing=true;
+  Q.draft=(Q.draft||Promise.resolve()).then(async()=>{
+    const next=structuredClone(S.draft);next.rounds=next.rounds||[];let n=0;
+    for(const r of add)if(!next.rounds.some(x=>x.id===r.id)){next.rounds.push({id:r.id,title:String(r.title||''),text:String(r.text||'')});n++}
+    try{
+      if(n){await R.draft.set(lock?.hash?await enc(next):next);S.draft=next}
+      await db.doc('draft/import').delete();importRaw=null;
+      if(n)toast(`Added ${n} new round${n>1?'s':''} to your drafts.`);render();
+    }catch(_){toast("Couldn't add the new rounds. Reload to try again.")}
+    importing=false;
+  });
 }
 function flush(k){
   clearTimeout(T[k]);
@@ -251,6 +268,7 @@ function judge(ans,acc){
   const a=nrm(ans);if(!a)return 0;
   const ks=acc.map(nrm).filter(Boolean);if(!ks.length)return null;
   for(const k of ks)if(a===k||a.replace(/ /g,'')===k.replace(/ /g,''))return 1;
+  for(const k of ks){const g=/^(\d{3,4}) (\d{3,4})$/.exec(k);if(g&&+g[1]<+g[2]&&/^\d{3,4}$/.test(a)&&+a>=+g[1]&&+a<=+g[2])return 1}
   for(const k of ks){
     if(/^\d+$/.test(k)&&/^\d+$/.test(a))continue;
     if(k.length>=4&&lev(a,k)<=Math.max(1,Math.floor(k.length/4)))return'?';
@@ -591,6 +609,7 @@ function startHost(onErr){
   isHost=true;if(hostStarted)return;hostStarted=true;
   R.draft=db.doc('draft/rounds');
   R.draft.onSnapshot(s=>{got.draft=true;draftRaw=s.exists?s.data():null;applyDraft()},onErr);
+  db.doc('draft/import').onSnapshot(s=>{importRaw=s.exists?s.data():null;tryImport()},()=>{});
   db.collection('teams').onSnapshot(s=>{teams={};s.docs.forEach(d=>{teams[d.id]=d.data()});got.teams=true;syncNames();render()},onErr);
 }
 let room=null,busyLive=false,busyTeams=false;
