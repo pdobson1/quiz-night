@@ -191,7 +191,7 @@ S.live=norm();
 
 function toast(t){const n=$('#toast');n.textContent=t;n.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>n.style.display='none',5000)}
 function save(k,fn,delay=0){
-  const d=structuredClone(S[k]||{});fn(d);S[k]=d;dirty[k]=true;
+  if(route()==='display')return;const d=structuredClone(S[k]||{});fn(d);S[k]=d;dirty[k]=true;
   clearTimeout(T[k]);T[k]=setTimeout(()=>flush(k),delay);
 }
 let encKey=null,draftRaw=null,draftSeq=0,draftLocked=false;
@@ -288,9 +288,9 @@ function paint0(html){
   app.innerHTML=html;
   if(id){const n=document.getElementById(id);if(n){if(v!=null&&'value' in n)n.value=v;n.focus({preventScroll:true});try{n.setSelectionRange(s,e)}catch(_){}}}
 }
-function route(){const h=location.hash.slice(1);if(h==='display'){try{localStorage.setItem(LS+'-display','1')}catch(_){}}
-  else if(h){try{localStorage.removeItem(LS+'-display')}catch(_){}}
-  else{try{if(localStorage.getItem(LS+'-display'))return'display'}catch(_){}}
+function route(){const h=location.hash.slice(1);if(h==='display'){try{sessionStorage.setItem(LS+'-display','1')}catch(_){}}
+  else if(h){try{sessionStorage.removeItem(LS+'-display')}catch(_){}}
+  else{try{if(sessionStorage.getItem(LS+'-display'))return'display'}catch(_){}}
   return h||(isHost?'rounds':'sheet')}
 function header(){
   document.body.classList.toggle('disp',route()==='display');
@@ -324,7 +324,7 @@ function teamStrip(){
 }
 function rounds(){
   const D=S.draft.rounds||[];
-  return teamStrip()+`<p style="color:#fff;margin:0 0 18px;max-width:70ch">Write rounds whenever you like. Each one is saved as a draft that teams can't see, until you press <b>Send to teams</b>.</p><div class="grid">${D.map((d,i)=>{const st=status(d.id),lv=roundOf(d.id),pq=parseQ(d.text),qs=pq.map(x=>x.q),nk=pq.filter(x=>x.acc.length).length;
+  return teamStrip()+`<p style="color:#fff;margin:0 0 18px;max-width:70ch">Write rounds whenever you like. Each one is saved as a draft that teams can't see, until you press <b>Send to teams</b>. For the projector, open this quiz in a second browser window on that screen and pick the <b>Projector</b> tab there.</p><div class="grid">${D.map((d,i)=>{const st=status(d.id),lv=roundOf(d.id),pq=parseQ(d.text),qs=pq.map(x=>x.q),nk=pq.filter(x=>x.acc.length).length;
     const im=imgsOf(d,qs.length),ni=Object.keys(im).length;
     const changed=lv&&(lv.title!==(d.title||'')||JSON.stringify(lv.qs)!==JSON.stringify(qs)||JSON.stringify(lv.imgs||{})!==JSON.stringify(im));
     const pics=assets&&qs.length?`<button class="btn gh" style="margin-top:10px" data-act="pics" data-id="${d.id}" aria-expanded="${!!picsOpen[d.id]}">${picsOpen[d.id]?'Hide pictures':'Pictures'}${ni?` (${ni})`:''}</button>${picsOpen[d.id]?`<div style="margin-top:8px">${qs.map((q,i)=>`<div class="pq"><span class="n">${i+1}</span><span class="pqt">${esc(q)}</span>${im[i]?pic(im[i],'')+`<button class="btn gh" data-act="unpic" data-id="${d.id}" data-q="${i}" aria-label="Remove picture for question ${i+1}">Remove</button>`:''}<button class="btn${im[i]?' gh':''}" data-act="pic" data-id="${d.id}" data-q="${i}">${im[i]?'Replace':'Add picture'}</button></div>`).join('')}</div>`:''}`:(ni?`<div class="lbl">${ni} picture${ni>1?'s':''}</div>`:'');
@@ -558,7 +558,7 @@ document.addEventListener('submit',async e=>{e.preventDefault();
 addEventListener('hashchange',()=>{pend=null;render()});
 
 function syncNames(){
-  if(!isHost||!got.live||!got.teams)return;
+  if(!isHost||!got.live||!got.teams||route()==='display')return;
   const n=Object.fromEntries(Object.entries(teams).map(([k,v])=>[k,String(v.name||'')]));
   const key=o=>JSON.stringify(Object.entries(o).sort());
   if(key(n)!==key(S.live.names))save('live',L=>{L.names=n});
