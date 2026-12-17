@@ -134,15 +134,18 @@ body.disp .lb li{font-size:clamp(20px,2.6vw,48px);grid-template-columns:2.4em mi
 body.disp .lb .bar{height:1.1em}
 .dq.sm{font-size:clamp(20px,2.2vw,42px);padding:2vw 2.6vw}
 body.disp table{font-size:clamp(16px,1.7vw,32px)}
-.dexit{position:fixed;right:12px;bottom:8px;color:#fff;opacity:.2;font-size:13px}.dexit:hover,.dexit:focus{opacity:1}
+.dexit{position:fixed;right:16px;top:16px;z-index:30;background:#1d1626;color:#fff;text-decoration:none;font-weight:700;padding:10px 16px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.3);transition:opacity .4s}
+body.disp.idle .dexit:not(:focus){opacity:0;pointer-events:none}
+body.disp.idle{cursor:none}
 .still{display:block;width:100%;max-height:60vh;object-fit:contain;border-radius:8px;margin:8px 0;background:var(--ln)}.still.sm{max-width:360px}
 .pq{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--ln)}.pq .pqt{flex:1;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pq img{width:72px;height:44px;object-fit:cover;border-radius:4px;flex:none;background:var(--ln)}.pq .btn{min-height:40px;padding:0 12px;font-size:14px;flex:none}
 .tots{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 6px}
 .tots span{background:var(--ln);border-radius:8px;padding:4px 10px;font-weight:600}
 .mq{border-top:1px solid var(--ln);padding:16px 0 8px}
-.mr{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:10px;align-items:center;padding:4px 0}
-.mr .tn{font-weight:600;font-size:14px;color:var(--mut);overflow-wrap:anywhere}
+.mr{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) auto;gap:12px;align-items:center;padding:2px 0}
+.mr .tn{font-weight:600;font-size:14px;color:var(--mut);overflow-wrap:anywhere;display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px}
+.acts.tools{align-items:center;gap:6px}.acts.tools .btn{min-height:34px;padding:0 12px;font-size:14px}
 .mr .hand{font-size:18px;overflow-wrap:anywhere}.mr .none{color:var(--mut);font-size:15px}
 .mk{display:flex;gap:4px}
 .mk button{width:44px;height:44px;border-radius:10px;border:2px solid var(--ln);background:var(--p);color:var(--ink);font:800 18px Archivo,sans-serif;cursor:pointer}
@@ -353,14 +356,15 @@ function nextBtns(rd){const n=shownN(rd);if(n>=rd.qs.length)return'';
 function dropLive(id){save('live',L=>{L.rounds=L.rounds.filter(r=>r.id!==id);if(L.open===id)L.open=null;L.closed=L.closed.filter(x=>x!==id);L.revealed=L.revealed.filter(x=>x!==id);
   for(const k of ['marks','am','flags'])for(const t of Object.values(L[k]||{}))if(t)delete t[id];for(const k of ['shown','ansN','keys'])if(L[k])delete L[k][id]})}
 function openRound(id,upd,step){
-  const d=S.draft.rounds.find(x=>x.id===id);
+  const d=S.draft.rounds.find(x=>x.id===id);let prev=null,res=null;
   save('live',L=>{
     if(upd||!L.rounds.some(r=>r.id===id)){const q0=qsOf(d.text),v={id,title:d.title||'',qs:q0,imgs:imgsOf(d,q0.length)},i=L.rounds.findIndex(r=>r.id===id);i<0?L.rounds.push(v):L.rounds[i]=v}
     if(upd)return;
     L.shown=L.shown||{};if(step)L.shown[id]=1;else delete L.shown[id];
-    if(L.open&&L.open!==id&&!L.closed.includes(L.open))L.closed.push(L.open);
+    if(L.open&&L.open!==id&&!L.closed.includes(L.open)){prev=L.open;L.closed.push(L.open);res=autoMark(L,prev)}
     L.open=id;L.closed=L.closed.filter(x=>x!==id);
   });render();
+  if(prev&&res&&(res.done||res.flag))toast(`Round ${rnum(prev)} closed and auto-marked: ${res.done} marked${res.flag?`, ${res.flag} to check on the Marking tab`:''}.`);
 }
 
 /* ---------- host: marking ---------- */
@@ -379,13 +383,10 @@ function marking(){
     ${!draftLocked&&!(S.draft.rounds||[]).some(d=>d.id===rd.id)?`<div class="note" style="margin:12px 0 0">This round has been deleted from your drafts but is still part of the quiz. <button class="btn warn" style="margin-left:8px" data-act="rmlive" data-id="${rd.id}">${pend==='l'+rd.id?'Really remove it and its scores?':'Remove it from the quiz'}</button></div>`:''}
     <div class="tots">${tots}</div>
     ${nf?`<div class="note" style="margin:12px 0 0">${nf} answer${nf>1?'s need':' needs'} your decision: close to the stored answer, but not an exact match. They're highlighted below.</div>`:''}
-    <div class="acts">
-    ${st==='open'?nextBtns(rd)+`<button class="btn" data-act="close" data-id="${rd.id}">Close answers and auto-mark</button>`:''}
-    ${hasKey?`<button class="btn gh" data-act="automark">${st==='open'?'Auto-mark so far':'Auto-mark again'}</button>`:''}
-    ${nf||onlyFlag?`<button class="btn gh" data-act="onlyflag" aria-pressed="${onlyFlag}">${onlyFlag?'Show every answer again':'Show only ones to check'}</button>`:''}
-    <button class="btn gh" data-act="blanks">Mark unmarked as wrong</button></div>
-    ${st!=='open'&&hasKey?`<div class="acts">${an<rd.qs.length?`<button class="btn" data-act="nexta">Show answer ${an+1} of ${rd.qs.length} to teams</button><button class="btn gh" data-act="alla">Show all answers to teams</button>`:'<span class="lbl">All answers shown to teams.</span>'}</div>`:''}
-    <div class="acts">${L.revealed.includes(rd.id)?`<button class="btn gh" data-act="hide">Hide this round's scores</button>`:`<button class="btn acc" data-act="reveal">Reveal scores${nf?` (${nf} unchecked)`:''}</button>`}</div>${qs}</section>`;
+    <div class="acts">${st==='open'?nextBtns(rd)+`<button class="btn" data-act="close" data-id="${rd.id}">Close answers and auto-mark</button>`:
+      `${hasKey?(an<rd.qs.length?`<button class="btn" data-act="nexta">Show answer ${an+1} of ${rd.qs.length} to teams</button><button class="btn gh" data-act="alla">Show all answers</button>`:'<span class="lbl">All answers shown to teams.</span>'):''}
+      ${L.revealed.includes(rd.id)?`<button class="btn gh" data-act="hide">Hide this round's scores</button>`:`<button class="btn acc" data-act="reveal">Reveal scores${nf?` (${nf} unchecked)`:''}</button>`}`}</div>
+    <div class="acts tools"><span class="lbl">Marking tools:</span>${hasKey?`<button class="btn gh" data-act="automark">${st==='open'?'Auto-mark so far':'Auto-mark again'}</button>`:''}${nf||onlyFlag?`<button class="btn gh" data-act="onlyflag" aria-pressed="${onlyFlag}">${onlyFlag?'Show every answer':'Show only ones to check'}</button>`:''}<button class="btn gh" data-act="blanks">Mark unmarked as wrong</button></div>${qs}</section>`;
 }
 
 /* ---------- board ---------- */
@@ -406,7 +407,7 @@ function board0(full){
 
 /* ---------- projector display ---------- */
 function display(){
-  const L=S.live,out=x=>x+`<a class="dexit" href="#${isHost?'rounds':'sheet'}">Exit projector view</a>`;
+  const L=S.live,out=x=>x+`<a class="dexit" href="#${isHost?'rounds':'sheet'}">✕ Exit projector view (Esc)</a>`;
   const tile=(rd,i,ans,now)=>`<figure class="${now?'now':''}">${pic(rd.imgs[i],'')}<figcaption><span class="n">${i+1}</span>${ans!=null?`<span class="ans">${esc(ans)}</span>`:''}</figcaption></figure>`;
   const orderAns=(rd,i,k)=>{const nums=String(k||'').match(/\d+/g)||[];return`<div class="dord">${nums.map((n,x)=>`<span><b>${x+1}.</b> ${esc(L.keys?.[rd.id]?.[n-1]||'Still '+n)}</span>`).join('')}</div>`};
   const rd=L.open&&roundOf(L.open);
@@ -540,7 +541,9 @@ document.addEventListener('pointerup',endDrag);document.addEventListener('pointe
 document.addEventListener('click',e=>{const im=e.target.closest?.('.pgrid .still');if(im){const z=document.createElement('div');z.id='zoom';const g=document.createElement('img');g.src=im.getAttribute('src');g.alt=im.alt;z.append(g);z.onclick=()=>z.remove();document.body.append(z);return}
   const b=e.target.closest?.('[data-act="omv"]');if(!b)return;const list=b.closest('ol'),o=[...list.children].map(x=>+x.dataset.n),k=+b.dataset.k,d=+b.dataset.d;
   if(o[k+d]==null)return;[o[k],o[k+d]]=[o[k+d],o[k]];setOrder(+list.dataset.i,o)});
-addEventListener('keydown',e=>{if(e.key==='Escape')document.getElementById('zoom')?.remove()});
+addEventListener('keydown',e=>{if(e.key!=='Escape')return;const z=document.getElementById('zoom');if(z)return z.remove();if(route()==='display')location.hash=isHost?'rounds':'sheet'});
+let idleT=null;const wake=()=>{document.body.classList.remove('idle');clearTimeout(idleT);idleT=setTimeout(()=>document.body.classList.add('idle'),3000)};
+addEventListener('mousemove',wake);addEventListener('pointerdown',wake);wake();
 addEventListener('pointerup',()=>{ptrDown=false;if(pendingRender){pendingRender=false;setTimeout(render,0)}},true);
 addEventListener('pointercancel',()=>{ptrDown=false;if(pendingRender){pendingRender=false;setTimeout(render,0)}},true);
 document.addEventListener('focusout',e=>{if(painting)return;const a=e.target.dataset?.act;if(a==='title'||a==='qs'){flush('draft');setTimeout(()=>{if(!ptrDown)render();else pendingRender=true},0)}else if(a==='ans')flush('mine');else if(e.target.id==='qt')flush('live')});
