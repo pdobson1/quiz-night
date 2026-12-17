@@ -188,7 +188,7 @@ th{font-size:13px;color:var(--mut)}
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const app=$('#app'),hd=$('#hd');
-const S={live:null,draft:{rounds:[]},mine:null},R={},Q={},T={},dirty={},got={};
+const S={live:null,draft:{rounds:[]},mine:null},R={},Q={},T={},P={},dirty={},got={};
 let assets=null,picsOpen={},onlyFlag=false,db,user,me,isOwner=false,lock=null,hostStarted=false,isHost=false,teams={},selRound=null,pend=null,renaming=false,cantWrite=false;
 const LS='quiz-team-'+location.pathname;
 const newCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b%32]).join('');
@@ -200,6 +200,7 @@ S.live=norm();
 function toast(t){const n=$('#toast');n.textContent=t;n.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>n.style.display='none',5000)}
 function save(k,fn,delay=0){
   if(route()==='display')return;const d=structuredClone(S[k]||{});fn(d);S[k]=d;dirty[k]=true;
+  if(k==='live')(P.live=P.live||[]).push(fn);
   clearTimeout(T[k]);T[k]=setTimeout(()=>flush(k),delay);
 }
 let encKey=null,draftRaw=null,draftSeq=0,draftLocked=false;
@@ -252,10 +253,16 @@ function tryImport(){
 function flush(k){
   clearTimeout(T[k]);
   Q[k]=(Q[k]||Promise.resolve()).then(async()=>{
-    const snap=S[k];
+    let snap=S[k];
     if(k==='draft'&&lock?.hash&&!encKey){dirty[k]=false;return}
+    /* live is shared by every host screen: re-read it and replay this screen's changes on the latest copy,
+       so a tab that has been asleep or offline can't overwrite newer quiz state with its old copy */
+    if(k==='live'){const fns=P.live||[];P.live=[];
+      try{const cur=await R.live.get();const base=norm(cur.exists?cur.data():null);for(const f of fns)f(base);snap=base;
+        if(P.live.length){const c=structuredClone(base);P.live.forEach(f=>f(c));S.live=c}else S.live=base}catch(_){}}
     try{await R[k].set(k==='draft'&&lock?.hash?await enc(snap):snap)}catch(e){if(k==='mine'){cantWrite=true;render()}else toast("Couldn't save that change. Try again in a moment.")}
     if(S[k]===snap){dirty[k]=false;if(k==='draft'&&isHost)render()}
+    if(k==='live'){if(!P.live.length)dirty.live=false;render()}
     if(k==='live'||k==='mine')nudge(k==='live'?'live':'ans');
   });
 }
