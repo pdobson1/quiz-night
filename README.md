@@ -20,7 +20,8 @@ The page doesn't work until these are declared on the artifact (`declare_capabil
     ]
   },
   "user": {},
-  "assets": {}
+  "assets": {},
+  "room": {}
 }
 ```
 

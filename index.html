@@ -169,6 +169,7 @@ function flush(k){
     if(k==='draft'&&lock?.hash&&!encKey){dirty[k]=false;return}
     try{await R[k].set(k==='draft'&&lock?.hash?await enc(snap):snap)}catch(e){if(k==='mine'){cantWrite=true;render()}else toast("Couldn't save that change. Try again in a moment.")}
     if(S[k]===snap){dirty[k]=false;if(k==='draft'&&isHost)render()}
+    if(k==='live'||k==='mine')nudge(k==='live'?'live':'ans');
   });
 }
 const lines=t=>String(t||'').split('\n').map(s=>s.trim()).filter(Boolean);
@@ -464,6 +465,21 @@ function startHost(onErr){
   R.draft.onSnapshot(s=>{got.draft=true;draftRaw=s.exists?s.data():null;applyDraft()},onErr);
   db.collection('teams').onSnapshot(s=>{teams={};s.docs.forEach(d=>{teams[d.id]=d.data()});got.teams=true;syncNames();render()},onErr);
 }
+let room=null,busyLive=false,busyTeams=false;
+function nudge(topic){try{room?.emit(topic,{t:Date.now()}).catch(()=>{})}catch(_){}}
+function refreshLive(){if(busyLive||!R.live)return;busyLive=true;
+  R.live.get().then(s=>{if(dirty.live)return;const d=norm(s.exists?s.data():null);if(JSON.stringify(d)===JSON.stringify(S.live))return;S.live=d;syncNames();render()}).catch(()=>{}).finally(()=>{busyLive=false})}
+function refreshTeams(){if(busyTeams||!hostStarted)return;busyTeams=true;
+  db.collection('teams').get().then(s=>{const t={};s.docs.forEach(d=>{t[d.id]=d.data()});if(JSON.stringify(t)===JSON.stringify(teams))return;teams=t;syncNames();render()}).catch(()=>{}).finally(()=>{busyTeams=false})}
+function startLiveUpdates(){
+  claude.use('room').then(rm=>{room=rm;if(!rm)return;
+    rm.on('live',m=>{if(!m.sameTab)refreshLive()},()=>{});
+    rm.on('ans',m=>{if(!m.sameTab&&isHost)refreshTeams()},()=>{});
+  }).catch(()=>{});
+  setInterval(()=>{if(document.visibilityState!=='visible')return;
+    if(isHost){if(S.live.open)refreshTeams()}else refreshLive()},5000);
+  addEventListener('focus',()=>{refreshLive();if(isHost)refreshTeams()});
+}
 let unMine=null;
 function watchMine(c){
   if(unMine)unMine();me=c;got.mine=false;S.mine=null;dirty.mine=false;
@@ -484,6 +500,7 @@ function fail(t){app.innerHTML=`<div class="msg">${esc(t)}</div>`}
   isHost=isOwner||!!(lock?.hash&&hk===lock.hash);
   R.live=db.doc('live/state');
   R.live.onSnapshot(s=>{clearTimeout(timer);got.live=true;if(!dirty.live)S.live=norm(s.exists?s.data():null);syncNames();render()},onErr);
+  startLiveUpdates();
   if(isHost)startHost(onErr);
   else{
     if((await user?.can?.('data.write'))===false)cantWrite=true;
