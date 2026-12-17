@@ -227,14 +227,19 @@ async function applyDraft(){
 /* rounds staged in draft/import are merged into the (encrypted) drafts once the host has unlocked them */
 let importRaw=null,importing=false;
 function tryImport(){
-  const add=(importRaw?.rounds||[]).filter(r=>r&&typeof r.id==='string'),setp=importRaw?.set&&typeof importRaw.set==='object'?importRaw.set:null,last=Array.isArray(importRaw?.last)?importRaw.last:[];
-  if(importing||!(add.length||setp||last.length)||!got.draft||draftLocked||dirty.draft||(lock?.hash&&!encKey))return;
+  const add=(importRaw?.rounds||[]).filter(r=>r&&typeof r.id==='string'),setp=importRaw?.set&&typeof importRaw.set==='object'?importRaw.set:null,last=Array.isArray(importRaw?.last)?importRaw.last:[],drop=importRaw?.drop&&typeof importRaw.drop==='object'?importRaw.drop:null;
+  if(importing||!(add.length||setp||last.length||drop)||!got.draft||draftLocked||dirty.draft||(lock?.hash&&!encKey))return;
   importing=true;
   Q.draft=(Q.draft||Promise.resolve()).then(async()=>{
     const next=structuredClone(S.draft);next.rounds=next.rounds||[];let n=0;
     for(const r of add)if(!next.rounds.some(x=>x.id===r.id)){next.rounds.push({id:r.id,title:String(r.title||''),text:String(r.text||'')});n++}
     let ch=n>0;
     for(const [id,v] of Object.entries(setp||{})){const R=next.rounds.find(x=>x.id===id);if(!R||!v)continue;for(const f of ['bonus','wipeout']){if(v[f]===true)R[f]=true;else if(v[f]===false)delete R[f]}ch=true}
+    /* drop: remove exact question lines from a round, keeping pictures attached to the right questions */
+    for(const [id,ls] of Object.entries(drop||{})){const R=next.rounds.find(x=>x.id===id);if(!R||!Array.isArray(ls))continue;
+      const qs=lines(R.text),keep=qs.map(q=>!ls.includes(q));if(keep.every(Boolean))continue;
+      const im={};let j=0;qs.forEach((_,i)=>{if(keep[i]){if(okId(R.imgs?.[i]))im[j]=R.imgs[i];j++}});
+      R.text=qs.filter((_,i)=>keep[i]).join('\n');if(R.imgs)R.imgs=im;ch=true}
     for(const id of last){const i=next.rounds.findIndex(x=>x.id===id);if(i>=0){next.rounds.push(next.rounds.splice(i,1)[0]);ch=true}}
     try{
       if(ch){await R.draft.set(lock?.hash?await enc(next):next);S.draft=next}
