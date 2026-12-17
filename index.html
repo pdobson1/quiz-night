@@ -287,6 +287,8 @@ function rounds(){
 }
 function nextBtns(rd){const n=shownN(rd);if(n>=rd.qs.length)return'';
   return`<button class="btn acc" data-act="next" data-id="${rd.id}">Show question ${n+1} of ${rd.qs.length}</button><button class="btn gh" data-act="showall" data-id="${rd.id}">Show all the rest</button>`}
+function dropLive(id){save('live',L=>{L.rounds=L.rounds.filter(r=>r.id!==id);if(L.open===id)L.open=null;L.closed=L.closed.filter(x=>x!==id);L.revealed=L.revealed.filter(x=>x!==id);
+  for(const k of ['marks','am','flags'])for(const t of Object.values(L[k]||{}))if(t)delete t[id];for(const k of ['shown','ansN','keys'])if(L[k])delete L[k][id]})}
 function openRound(id,upd,step){
   const d=S.draft.rounds.find(x=>x.id===id);
   save('live',L=>{
@@ -311,6 +313,7 @@ function marking(){
     const a=String(teams[id]?.ans?.[rd.id]?.[qi]||'').trim(),m=L.marks[id]?.[rd.id]?.[qi],fl=L.flags?.[id]?.[rd.id]?.[qi],au=L.am?.[id]?.[rd.id]?.[qi]&&m!==undefined;
     return`<div class="mr${fl?' flag':''}"><span class="tn">${esc(tname(id))}${fl?'<span class="tag">Check this</span>':au?'<span class="tag">auto</span>':''}</span>${a?`<span class="hand">${esc(a)}</span>`:'<span class="none">No answer</span>'}<span class="mk">${[[1,'✓','Correct'],[0.5,'½','Half'],[0,'✗','Wrong']].map(([v,s,l])=>`<button data-act="mark" data-id="${esc(id)}" data-q="${qi}" data-v="${v}" aria-pressed="${m===v}" aria-label="${l}">${s}</button>`).join('')}</span></div>`}).join('')||'<p class="lbl">No teams have joined.</p>'}</div>`}).join('')||'<p>Nothing left to check.</p>';
   return pick+`<section class="card"><div class="rd-h"><h2>Round ${rnum(rd.id)}${rd.title?': '+esc(rd.title):''}</h2><span class="chip ${st}">${LBL[st]}</span></div>
+    ${!draftLocked&&!(S.draft.rounds||[]).some(d=>d.id===rd.id)?`<div class="note" style="margin:12px 0 0">This round has been deleted from your drafts but is still part of the quiz. <button class="btn warn" style="margin-left:8px" data-act="rmlive" data-id="${rd.id}">${pend==='l'+rd.id?'Really remove it and its scores?':'Remove it from the quiz'}</button></div>`:''}
     <div class="tots">${tots}</div>
     ${nf?`<div class="note" style="margin:12px 0 0">${nf} answer${nf>1?'s need':' needs'} your decision: close to the stored answer, but not an exact match. They're highlighted below.</div>`:''}
     <div class="acts">
@@ -371,7 +374,7 @@ function sheet(){
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b||b.tagName==='INPUT'||b.tagName==='TEXTAREA')return;
   const a=b.dataset.act,id=b.dataset.id;
-  if(a!=='del'&&a!=='rmteam'&&a!=='send'&&a!=='reset'&&a!=='step'&&a!=='clearpw')pend=null;
+  if(a!=='del'&&a!=='rmteam'&&a!=='send'&&a!=='reset'&&a!=='step'&&a!=='clearpw'&&a!=='rmlive')pend=null;
   if(a==='add'){save('draft',d=>{(d.rounds=d.rounds||[]).push({id:'r'+Date.now().toString(36),title:'',text:''})});flush('draft');render()}
   else if(a==='send'){if(status(id)==='draft'&&pend!=='s'+id){pend='s'+id;return render()}pend=null;openRound(id,false)}
   else if(a==='update'){openRound(id,true);toast("Teams' sheets updated.")}
@@ -383,10 +386,11 @@ document.addEventListener('click',e=>{
   else if(a==='gomark'){selRound=id;location.hash='marking'}
   else if(a==='del'){if(pend!==id){pend=id;return render()}pend=null;
     save('draft',d=>{d.rounds=d.rounds.filter(r=>r.id!==id)});flush('draft');
-    if(roundOf(id)||S.live.open===id)save('live',L=>{L.rounds=L.rounds.filter(r=>r.id!==id);if(L.open===id)L.open=null;L.closed=L.closed.filter(x=>x!==id);L.revealed=L.revealed.filter(x=>x!==id)});render()}
+    if(roundOf(id)||S.live.open===id)dropLive(id);render()}
   else if(a==='rmteam'){if(pend!=='t'+id){pend='t'+id;return render()}pend=null;db.doc('teams/'+id).delete().catch(()=>toast("Couldn't remove that team."))}
   else if(a==='sel'){selRound=id;render()}
   else if(a==='noreset')render();
+  else if(a==='rmlive'){if(pend!=='l'+id){pend='l'+id;return render()}pend=null;dropLive(id);selRound=null;render()}
   else if(a==='pics'){picsOpen[id]=!picsOpen[id];render()}
   else if(a==='unpic'){const q=b.dataset.q;save('draft',d=>{const R=d.rounds.find(x=>x.id===id);if(R?.imgs)delete R.imgs[q]});flush('draft');render()}
   else if(a==='pic'){if(!assets)return toast("Picture uploads aren't available here.");const q=b.dataset.q,inp=document.createElement('input');inp.type='file';inp.accept='image/png,image/jpeg,image/gif,image/webp';
