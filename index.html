@@ -6,12 +6,12 @@
 <title>Quiz Night Answer Sheets</title>
 <meta name="claude:search" content="A live pub quiz app: teams register on their own phone or laptop and fill in a paper-style answer sheet for each round the host sends. The host writes rounds, opens and closes answers, marks each answer right, half or wrong, and reveals a leaderboard. Looks like a white ruled answer slip with handwritten answers on a bold red background, like a quiz night scoreboard.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: pub quiz night: loud, friendly, readable from across a room
 IDEA: the paper answer slip passed round the tables, and the scoreboard behind the bar
 PICTURE: the slip itself, white and ruled, answers in handwriting, on a red field
-COLOUR and TYPE: tomato field, white paper, plum ink, mustard accent; Archivo 800 + Archivo, Caveat for answers
+COLOUR and TYPE: tomato field, white paper, plum ink, mustard accent; Archivo 800 + Archivo; answers in Archivo too
 LAYOUT: one calm column for teams; host tabs over a wider column; leaderboard as big bars */
 :root{color-scheme:light dark;--f:light-dark(#e2412b,#5a170f);--f2:light-dark(#b9301c,#3c0f09);--p:light-dark(#fff,#1f181c);--ink:light-dark(#1d1626,#f3ede9);--mut:light-dark(#6b6275,#b3a9b0);--ln:light-dark(#d3d9ee,#3a3140);--mg:light-dark(#f5b8b0,#6e2a22);--acc:#ffc531;--ok:light-dark(#18804a,#5fd394);--bad:light-dark(#c0261a,#ff7b6c);--half:light-dark(#9a6200,#ffc531)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -60,7 +60,7 @@ textarea.fld{resize:vertical;line-height:1.6}
 .n{font-weight:800;color:var(--f);min-width:1.6em;flex:none}
 :root[data-theme=dark] .n{color:var(--acc)}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .n{color:var(--acc)}}
-.hand{font:600 27px/1.25 Caveat,cursive;color:light-dark(#22306e,#b9c6ff)}
+.hand{font:400 19px/1.4 Archivo,system-ui,sans-serif;color:light-dark(#22306e,#b9c6ff)}
 .qs input{width:100%;border:0;background:transparent;padding:2px 0 0;outline:none}
 .qs input:focus{background:light-dark(#fff7d6,#2c2620)}
 .qs input[readonly]{cursor:default}
@@ -85,7 +85,7 @@ textarea.fld{resize:vertical;line-height:1.6}
 .qs.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;padding:18px clamp(16px,3vw,28px)}
 .qs.pgrid::before{display:none}
 .qs.pgrid li{border:1px solid var(--ln);border-radius:10px;padding:10px 12px 8px;display:flex;flex-direction:column}
-.qs.pgrid li>.hand,.qs.pgrid li>input{margin-top:auto;font-size:.85em}
+.qs.pgrid li>.hand,.qs.pgrid li>input{margin-top:auto;font-size:17px}
 .qs.pgrid .still,.qs.pgrid .still.sm{aspect-ratio:16/9;font-size:11px;overflow:hidden;object-fit:cover;max-height:none;max-width:none;margin:8px 0;cursor:zoom-in}
 .ord{padding:4px clamp(16px,3vw,28px) 10px;border-top:3px double var(--ln)}
 .ord h3{margin:16px 0 4px;display:flex;gap:10px}
@@ -111,7 +111,7 @@ textarea.fld{resize:vertical;line-height:1.6}
 .mq{border-top:1px solid var(--ln);padding:16px 0 8px}
 .mr{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:10px;align-items:center;padding:4px 0}
 .mr .tn{font-weight:600;font-size:14px;color:var(--mut);overflow-wrap:anywhere}
-.mr .hand{font-size:24px;overflow-wrap:anywhere}.mr .none{color:var(--mut);font-size:15px}
+.mr .hand{font-size:18px;overflow-wrap:anywhere}.mr .none{color:var(--mut);font-size:15px}
 .mk{display:flex;gap:4px}
 .mk button{width:44px;height:44px;border-radius:10px;border:2px solid var(--ln);background:var(--p);color:var(--ink);font:800 18px Archivo,sans-serif;cursor:pointer}
 .mk button[aria-pressed=true][data-v="1"]{background:var(--ok);border-color:var(--ok);color:var(--p)}
