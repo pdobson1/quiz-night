@@ -31,7 +31,7 @@ The page doesn't work until these are declared on the artifact (`declare_capabil
 |---|---|---|
 | `live/state` | Sent rounds (questions only), which round is open, questions shown so far, marks, auto-mark flags, revealed answers, revealed rounds, team names | Host |
 | `draft/rounds` | Draft rounds with stored answers and picture ids, encrypted with the host password (AES-GCM, key from PBKDF2) once a password is set | Host |
-| `draft/import` | Rounds staged in plain text (e.g. written by a tool that has no host password). The host screen merges them into `draft/rounds` once unlocked, then deletes this document | Anyone with database write access; cleared by the host |
+| `draft/import` | Rounds staged in plain text (e.g. written by a tool that has no host password), plus optional `set` (per-round `bonus`/`wipeout` flags) and `last` (round ids to move to the end). The host screen merges them into `draft/rounds` once unlocked, then deletes this document | Anyone with database write access; cleared by the host |
 | `teams/<code>` | One document per team: name, answers, handed-in rounds. `<code>` is the team's 6-character rejoin code | That team |
 | `lock/host` | Salt and PBKDF2 check value for the host password | Owner |
 
