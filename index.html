@@ -351,7 +351,7 @@ function sheet(){
     ${m?.name?'':`<p class="lbl" style="margin-top:22px">Already joined on another screen? Enter your team's rejoin code.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><input class="fld" id="rj" maxlength="6" autocomplete="off" placeholder="e.g. K7QM2X" style="flex:1 1 10em;text-transform:uppercase"><button type="button" class="btn gh" data-act="rejoin" style="margin-top:10px">Rejoin</button></div>`}</form>`;
   let out='';const o=L.open,rd=o&&roundOf(o);
   if(rd){const sub=!!m.sub?.[o],ans=m.ans?.[o]||[];
-    out+=`<section class="card slip"><div class="slip-h"><div><div class="lbl">Round ${rnum(o)}</div><h2>${esc(rd.title||'Answer sheet')}</h2></div><div class="lbl">${esc(m.name)}<br><button class="btn gh" style="min-height:36px;padding:0 10px;margin-top:4px" data-act="rename">Change name</button></div></div>
+    out+=`<section class="card slip"><div class="slip-h"><div><div class="lbl">Round ${rnum(o)}</div><h2>${esc(rd.title||'Answer sheet')}</h2></div><div class="lbl">${esc(m.name)}</div></div>
     ${sub?'<div class="note">Handed in. You can still change answers until the host closes the round.</div>':''}
     <ol class="qs">${rd.qs.slice(0,shownN(rd)).map((q,i)=>`<li><label for="a-${o}-${i}"><span class="n">${i+1}</span><span>${esc(q)}</span></label>${pic(rd.imgs?.[i],'still')}<input class="hand" id="a-${o}-${i}" data-act="ans" data-i="${i}" maxlength="160" autocomplete="off" value="${esc(ans[i])}"${sub?' readonly':''}></li>`).join('')}</ol>
     ${shownN(rd)<rd.qs.length?`<div class="note"><span class="dot"></span>Question ${shownN(rd)+1} of ${rd.qs.length} is on its way…</div>`:''}
@@ -362,7 +362,7 @@ function sheet(){
     const ar=L.rounds.filter(r=>(L.ansN?.[r.id]||0)>0&&!L.revealed.includes(r.id)).pop();
     if(ar){const an=L.ansN[ar.id],ans=m.ans?.[ar.id]||[];
       out+=`<section class="card slip"><div class="slip-h"><div><div class="lbl">Round ${rnum(ar.id)} · answers</div><h2>${esc(ar.title||'Round '+rnum(ar.id))}</h2></div><span class="lbl">${an} of ${ar.qs.length} shown</span></div><ol class="qs">${ar.qs.map((q,i)=>`<li><div style="display:flex;gap:10px;font-weight:600"><span class="n">${i+1}</span><span>${esc(q)}</span></div>${pic(ar.imgs?.[i],'still sm')}<div class="hand">${esc(ans[i]||'—')}</div>${i<an?`<div class="corr">Answer: ${esc(L.keys?.[ar.id]?.[i]||'')}</div>`:'<div class="lbl">Answer coming up…</div>'}</li>`).join('')}</ol><div class="slip-f"><span class="lbl">Scores come when the host reveals them.</span></div></section>`}
-    out+=`<section class="card slip wait"><h2><span class="dot"></span>Waiting for the next round</h2><p>Team <b>${esc(m.name)}</b> is in. Your answer sheet appears here when the host sends a round.</p><button class="btn gh" data-act="rename">Change team name</button></section>`}
+    out+=`<section class="card slip wait"><h2><span class="dot"></span>Waiting for the next round</h2><p>Team <b>${esc(m.name)}</b> is in. Your answer sheet appears here when the host sends a round.</p></section>`}
   const done=L.rounds.filter(r=>L.revealed.includes(r.id)).reverse();
   out+=board(false);
   out+=done.map(r=>{const mk=L.marks[me]?.[r.id]||{},ans=m.ans?.[r.id]||[];
