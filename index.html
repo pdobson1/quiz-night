@@ -81,6 +81,28 @@ textarea.fld{resize:vertical;line-height:1.6}
 .corr{font-size:15px;font-weight:600;color:var(--ok);margin-top:2px}
 .alist{list-style:none;margin:0 0 28px;padding:0;display:grid;gap:10px}.alist li{background:var(--p);color:var(--ink);border-radius:12px;padding:12px 16px;font-size:clamp(17px,2.2vw,24px)}
 .alist li b{display:block;color:var(--ok);font-size:1.15em}
+.slip.wide{max-width:none}
+.qs.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;padding:18px clamp(16px,3vw,28px)}
+.qs.pgrid::before{display:none}
+.qs.pgrid li{border:1px solid var(--ln);border-radius:10px;padding:10px 12px 8px;display:flex;flex-direction:column}
+.qs.pgrid li>.hand,.qs.pgrid li>input{margin-top:auto;font-size:.85em}
+.qs.pgrid .still,.qs.pgrid .still.sm{aspect-ratio:16/9;font-size:11px;overflow:hidden;object-fit:cover;max-height:none;max-width:none;margin:8px 0;cursor:zoom-in}
+.ord{padding:4px clamp(16px,3vw,28px) 10px;border-top:3px double var(--ln)}
+.ord h3{margin:16px 0 4px;display:flex;gap:10px}
+.ord ol{list-style:none;margin:10px 0 0;padding:0;counter-reset:o;max-width:760px}
+.oi{counter-increment:o;display:flex;align-items:center;gap:10px;padding:4px 8px;margin:0 0 6px;border:1px solid var(--ln);border-radius:10px;background:var(--p);touch-action:none;user-select:none}
+.ord:not(.ro) .oi{cursor:grab}
+.oi::before{content:counter(o);font-weight:800;min-width:1.6em;text-align:right;color:var(--acc)}
+.oi.drag{cursor:grabbing;box-shadow:0 6px 18px rgba(0,0,0,.25);position:relative;z-index:2;outline:2px solid var(--acc)}
+.oi .grip{opacity:.5;font-size:18px}
+.oi .thumb{display:block;flex:none;width:64px;height:36px;overflow:hidden;font-size:0;object-fit:cover;border-radius:5px;background:var(--ln)}
+.oi .on{flex:1;min-width:0}
+.oi .on i{opacity:.6}
+.oi .mv{display:flex;gap:4px}
+.oi .mv button{min-height:32px;min-width:32px;padding:0;border:1px solid var(--ln);background:transparent;border-radius:6px;cursor:pointer;color:inherit}
+.oi .mv button:disabled{opacity:.3;cursor:default}
+#zoom{position:fixed;inset:0;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;z-index:20;cursor:zoom-out;padding:3vw}
+#zoom img{max-width:100%;max-height:100%;border-radius:8px}
 .still{display:block;width:100%;max-height:60vh;object-fit:contain;border-radius:8px;margin:8px 0;background:var(--ln)}.still.sm{max-width:360px}
 .pq{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--ln)}.pq .pqt{flex:1;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pq img{width:72px;height:44px;object-fit:cover;border-radius:4px;flex:none;background:var(--ln)}.pq .btn{min-height:40px;padding:0 12px;font-size:14px;flex:none}
@@ -343,6 +365,17 @@ function board0(full){
 }
 
 /* ---------- team ---------- */
+const hasPics=rd=>Object.values(rd?.imgs||{}).some(okId);
+const isOrderQ=(rd,i)=>hasPics(rd)&&!okId(rd.imgs?.[i])&&/\border\b/i.test(rd.qs[i]||'');
+const qsCls=rd=>hasPics(rd)?'qs pgrid':'qs';
+function orderOf(rd,i,ans){const items=rd.qs.map((_,j)=>j).filter(j=>j!==i&&okId(rd.imgs?.[j]));
+  const got=String(ans[i]||'').match(/\d+/g)?.map(Number)||[],o=[];
+  got.forEach(n=>{if(items.includes(n-1)&&!o.includes(n-1))o.push(n-1)});items.forEach(j=>{if(!o.includes(j))o.push(j)});return o}
+function orderBox(rd,i,ans,sub){const o=orderOf(rd,i,ans),miss=o.filter(j=>!String(ans[j]||'').trim()).length,saved=!!String(ans[i]||'').trim();
+  return`<div class="ord${sub?' ro':''}"><h3><span class="n">${i+1}</span><span>${esc(rd.qs[i])}</span></h3>
+  <p class="lbl">${sub?'Handed in.':`Drag the films into order, earliest at the top, or use the arrows. ${saved?'Your order saves as you go.':'Not saved yet: move any film to save your order.'}`}${miss&&!sub?` ${miss} still${miss>1?'s are':' is'} not named yet.`:''}</p>
+  <ol id="ord-${rd.id}-${i}" data-i="${i}">${o.map((j,k)=>`<li class="oi" data-n="${j+1}"><span class="grip" aria-hidden="true">⠿</span>${pic(rd.imgs[j],'thumb')}<span class="on"><b>${j+1}.</b> ${String(ans[j]||'').trim()?esc(ans[j]):'<i>not named yet</i>'}</span>${sub?'':`<span class="mv"><button data-act="omv" data-i="${i}" data-k="${k}" data-d="-1" aria-label="Move still ${j+1} up"${k?'':' disabled'}>▲</button><button data-act="omv" data-i="${i}" data-k="${k}" data-d="1" aria-label="Move still ${j+1} down"${k<o.length-1?'':' disabled'}>▼</button></span>`}</li>`).join('')}</ol></div>`}
+function setOrder(i,nums){const o=S.live.open;save('mine',m=>{m.ans=m.ans||{};const r=m.ans[o]=(m.ans[o]||[]).slice();while(r.length<roundOf(o).qs.length)r.push('');r[i]=nums.join(', ')});render()}
 function sheet(){
   const L=S.live,m=S.mine;
   if(cantWrite)return`<section class="card slip" style="padding:28px"><h2>This screen can't send answers yet</h2><p>You can see the quiz, but your claude.ai account hasn't been given permission to fill in answers. Ask the host to add your account to this page as an <b>Editor</b>, then reload.</p></section>`+board(false);
@@ -351,9 +384,11 @@ function sheet(){
     ${m?.name?'':`<p class="lbl" style="margin-top:22px">Already joined on another screen? Enter your team's rejoin code.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><input class="fld" id="rj" maxlength="6" autocomplete="off" placeholder="e.g. K7QM2X" style="flex:1 1 10em;text-transform:uppercase"><button type="button" class="btn gh" data-act="rejoin" style="margin-top:10px">Rejoin</button></div>`}</form>`;
   let out='';const o=L.open,rd=o&&roundOf(o);
   if(rd){const sub=!!m.sub?.[o],ans=m.ans?.[o]||[];
-    out+=`<section class="card slip"><div class="slip-h"><div><div class="lbl">Round ${rnum(o)}</div><h2>${esc(rd.title||'Answer sheet')}</h2></div><div class="lbl">${esc(m.name)}</div></div>
+    const sn=shownN(rd),oq=rd.qs.map((_,i)=>i).filter(i=>i<sn&&isOrderQ(rd,i));
+    out+=`<section class="card slip${hasPics(rd)?' wide':''}"><div class="slip-h"><div><div class="lbl">Round ${rnum(o)}</div><h2>${esc(rd.title||'Answer sheet')}</h2></div><div class="lbl">${esc(m.name)}</div></div>
     ${sub?'<div class="note">Handed in. You can still change answers until the host closes the round.</div>':''}
-    <ol class="qs">${rd.qs.slice(0,shownN(rd)).map((q,i)=>`<li><label for="a-${o}-${i}"><span class="n">${i+1}</span><span>${esc(q)}</span></label>${pic(rd.imgs?.[i],'still')}<input class="hand" id="a-${o}-${i}" data-act="ans" data-i="${i}" maxlength="160" autocomplete="off" value="${esc(ans[i])}"${sub?' readonly':''}></li>`).join('')}</ol>
+    <ol class="${qsCls(rd)}">${rd.qs.slice(0,sn).map((q,i)=>oq.includes(i)?'':`<li><label for="a-${o}-${i}"><span class="n">${i+1}</span><span>${esc(q)}</span></label>${pic(rd.imgs?.[i],'still')}<input class="hand" id="a-${o}-${i}" data-act="ans" data-i="${i}" maxlength="160" autocomplete="off" value="${esc(ans[i])}"${sub?' readonly':''}></li>`).join('')}</ol>
+    ${oq.map(i=>orderBox(rd,i,ans,sub)).join('')}
     ${shownN(rd)<rd.qs.length?`<div class="note"><span class="dot"></span>Question ${shownN(rd)+1} of ${rd.qs.length} is on its way…</div>`:''}
     <div class="slip-f"><span class="lbl">${ans.filter(x=>String(x||'').trim()).length} of ${rd.qs.length} answered · saved as you type</span>${shownN(rd)<rd.qs.length?'':sub?`<button class="btn gh" data-act="unsub">Change answers</button>`:`<button class="btn acc" data-act="sub">Hand in answers</button>`}</div></section>`;
     if(shownN(rd)>(sheet.lastN||0)&&sheet.lastR===o){setTimeout(()=>{const n=document.getElementById(`a-${o}-${shownN(rd)-1}`);if(n&&!document.activeElement?.matches?.('input,textarea'))n.scrollIntoView({block:'center',behavior:'smooth'})},50)}
@@ -361,12 +396,12 @@ function sheet(){
   }else{
     const ar=L.rounds.filter(r=>(L.ansN?.[r.id]||0)>0&&!L.revealed.includes(r.id)).pop();
     if(ar){const an=L.ansN[ar.id],ans=m.ans?.[ar.id]||[];
-      out+=`<section class="card slip"><div class="slip-h"><div><div class="lbl">Round ${rnum(ar.id)} · answers</div><h2>${esc(ar.title||'Round '+rnum(ar.id))}</h2></div><span class="lbl">${an} of ${ar.qs.length} shown</span></div><ol class="qs">${ar.qs.map((q,i)=>`<li><div style="display:flex;gap:10px;font-weight:600"><span class="n">${i+1}</span><span>${esc(q)}</span></div>${pic(ar.imgs?.[i],'still sm')}<div class="hand">${esc(ans[i]||'—')}</div>${i<an?`<div class="corr">Answer: ${esc(L.keys?.[ar.id]?.[i]||'')}</div>`:'<div class="lbl">Answer coming up…</div>'}</li>`).join('')}</ol><div class="slip-f"><span class="lbl">Scores come when the host reveals them.</span></div></section>`}
+      out+=`<section class="card slip${hasPics(ar)?' wide':''}"><div class="slip-h"><div><div class="lbl">Round ${rnum(ar.id)} · answers</div><h2>${esc(ar.title||'Round '+rnum(ar.id))}</h2></div><span class="lbl">${an} of ${ar.qs.length} shown</span></div><ol class="${qsCls(ar)}">${ar.qs.map((q,i)=>`<li><div style="display:flex;gap:10px;font-weight:600"><span class="n">${i+1}</span><span>${esc(q)}</span></div>${pic(ar.imgs?.[i],'still sm')}<div class="hand">${esc(ans[i]||'—')}</div>${i<an?`<div class="corr">Answer: ${esc(L.keys?.[ar.id]?.[i]||'')}</div>`:'<div class="lbl">Answer coming up…</div>'}</li>`).join('')}</ol><div class="slip-f"><span class="lbl">Scores come when the host reveals them.</span></div></section>`}
     out+=`<section class="card slip wait"><h2><span class="dot"></span>Waiting for the next round</h2><p>Team <b>${esc(m.name)}</b> is in. Your answer sheet appears here when the host sends a round.</p></section>`}
   const done=L.rounds.filter(r=>L.revealed.includes(r.id)).reverse();
   out+=board(false);
   out+=done.map(r=>{const mk=L.marks[me]?.[r.id]||{},ans=m.ans?.[r.id]||[];
-    return`<section class="card slip"><div class="slip-h"><div><div class="lbl">Round ${rnum(r.id)} · marked</div><h2>${esc(r.title||'Round '+rnum(r.id))}</h2></div><span class="res">${fmt(sum(mk))}/${r.qs.length}</span></div><ol class="qs">${r.qs.map((q,i)=>{const v=mk[i];
+    return`<section class="card slip${hasPics(r)?' wide':''}"><div class="slip-h"><div><div class="lbl">Round ${rnum(r.id)} · marked</div><h2>${esc(r.title||'Round '+rnum(r.id))}</h2></div><span class="res">${fmt(sum(mk))}/${r.qs.length}</span></div><ol class="${qsCls(r)}">${r.qs.map((q,i)=>{const v=mk[i];
       return`<li><div style="display:flex;gap:10px;font-weight:600"><span class="n">${i+1}</span><span>${esc(q)}</span></div>${pic(r.imgs?.[i],'still sm')}<div style="display:flex;justify-content:space-between;gap:10px"><span class="hand">${esc(ans[i]||'—')}</span><span class="res ${v===1?'m1':v===0.5?'mh':v===0?'m0':''}">${v===1?'✓':v===0.5?'½':v===0?'✗':''}</span></div>${L.keys?.[r.id]?.[i]?`<div class="corr">Answer: ${esc(L.keys[r.id][i])}</div>`:''}</li>`}).join('')}</ol></section>`}).join('');
   return out;
 }
@@ -426,6 +461,20 @@ document.addEventListener('input',e=>{
   else if(a==='ans'){const o=S.live.open;save('mine',m=>{m.ans=m.ans||{};const r=m.ans[o]=(m.ans[o]||[]).slice();while(r.length<roundOf(o).qs.length)r.push('');r[+t.dataset.i]=t.value},700)}
 });
 addEventListener('pointerdown',()=>{ptrDown=true},true);
+let drag=null;
+document.addEventListener('pointerdown',e=>{const li=e.target.closest?.('.ord:not(.ro) .oi');if(!li||e.target.closest('button')||e.button>0)return;
+  e.preventDefault();drag={li,list:li.parentNode};li.classList.add('drag');try{li.setPointerCapture(e.pointerId)}catch(_){}});
+document.addEventListener('pointermove',e=>{if(!drag)return;const{li,list}=drag;
+  if(e.clientY<60)scrollBy(0,-12);else if(e.clientY>innerHeight-60)scrollBy(0,12);
+  let before=null;for(const x of list.children){if(x===li)continue;const r=x.getBoundingClientRect();if(e.clientY<r.top+r.height/2){before=x;break}}
+  if(before!==li.nextElementSibling&&!(before===null&&li===list.lastElementChild))list.insertBefore(li,before)});
+function endDrag(){if(!drag)return;const{li,list}=drag;drag=null;li.classList.remove('drag');
+  setOrder(+list.dataset.i,[...list.children].map(x=>+x.dataset.n))}
+document.addEventListener('pointerup',endDrag);document.addEventListener('pointercancel',endDrag);
+document.addEventListener('click',e=>{const im=e.target.closest?.('.pgrid .still');if(im){const z=document.createElement('div');z.id='zoom';const g=document.createElement('img');g.src=im.getAttribute('src');g.alt=im.alt;z.append(g);z.onclick=()=>z.remove();document.body.append(z);return}
+  const b=e.target.closest?.('[data-act="omv"]');if(!b)return;const list=b.closest('ol'),o=[...list.children].map(x=>+x.dataset.n),k=+b.dataset.k,d=+b.dataset.d;
+  if(o[k+d]==null)return;[o[k],o[k+d]]=[o[k+d],o[k]];setOrder(+list.dataset.i,o)});
+addEventListener('keydown',e=>{if(e.key==='Escape')document.getElementById('zoom')?.remove()});
 addEventListener('pointerup',()=>{ptrDown=false;if(pendingRender){pendingRender=false;setTimeout(render,0)}},true);
 addEventListener('pointercancel',()=>{ptrDown=false;if(pendingRender){pendingRender=false;setTimeout(render,0)}},true);
 document.addEventListener('focusout',e=>{if(painting)return;const a=e.target.dataset?.act;if(a==='title'||a==='qs'){flush('draft');setTimeout(()=>{if(!ptrDown)render();else pendingRender=true},0)}else if(a==='ans')flush('mine');else if(e.target.id==='qt')flush('live')});
