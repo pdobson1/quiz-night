@@ -103,6 +103,38 @@ textarea.fld{resize:vertical;line-height:1.6}
 .oi .mv button:disabled{opacity:.3;cursor:default}
 #zoom{position:fixed;inset:0;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;z-index:20;cursor:zoom-out;padding:3vw}
 #zoom img{max-width:100%;max-height:100%;border-radius:8px}
+body.disp .wrap{max-width:none;padding:0 3vw 48px}
+body.disp header{padding:2.4vh 0 1.6vh}
+body.disp h1{font-size:clamp(28px,3vw,60px)}
+.dk{color:#ffe9e4;font-weight:800;letter-spacing:.08em;text-transform:uppercase;font-size:clamp(15px,1.4vw,26px);margin:0 0 1vh}
+.dt{color:#fff;font:800 clamp(26px,3vw,58px)/1.1 Archivo,sans-serif;margin:0 0 2.4vh}
+.dq{background:var(--p);color:var(--ink);border-radius:18px;padding:3.2vw 3.6vw;font:800 clamp(28px,3.9vw,76px)/1.18 Archivo,sans-serif;box-shadow:0 14px 0 -6px var(--f2);margin-bottom:3vh;display:flex;gap:2vw;text-wrap:balance}
+.dq .n,.dl .n,.dg .n{color:var(--f);font-weight:800;flex:none}
+.dl{list-style:none;margin:0;padding:0;display:grid;gap:1.2vh}
+.dl li{background:var(--p);color:var(--ink);border-radius:12px;padding:1.4vh 1.6vw;font-size:clamp(18px,1.9vw,36px);font-weight:600;display:flex;gap:1.2vw;align-items:baseline}
+.dl li.now{outline:.35vw solid var(--acc)}
+.dl .ans{display:block;color:var(--ok);font-weight:800;font-size:1.08em;margin-top:.3vh}
+.dl.sm li{font-size:clamp(15px,1.4vw,26px);padding:1vh 1.4vw;opacity:.9}
+.dg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1.2vw;margin-bottom:3vh}
+.dg figure{margin:0;background:var(--p);color:var(--ink);border-radius:12px;padding:.6vw}
+.dg figure.now{outline:.35vw solid var(--acc)}
+.dg img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:var(--ln)}
+.dg figcaption{font-weight:800;font-size:clamp(15px,1.5vw,30px);padding:.6vh .3vw .2vh;display:flex;gap:.6vw}
+.dg figcaption .ans{color:var(--ok)}
+.dord{display:flex;flex-wrap:wrap;gap:1vw;margin-top:1vh}
+.dord span{background:var(--f2);color:#fff;border-radius:10px;padding:.8vh 1vw;font-size:clamp(14px,1.3vw,24px);font-weight:700}
+.dord b{color:var(--acc)}
+.dbig{color:#fff;text-align:center;padding:12vh 0 4vh}
+.dbig h2{font:800 clamp(36px,6vw,120px)/1.05 Archivo,sans-serif;margin:0 0 2vh}
+.dbig p{font-size:clamp(18px,2vw,40px);color:#ffe9e4;margin:0}
+.dchips{display:flex;flex-wrap:wrap;gap:1vw;justify-content:center;margin-top:5vh}
+.dchips span{background:var(--p);color:var(--ink);border-radius:999px;padding:1vh 1.8vw;font-weight:700;font-size:clamp(16px,1.7vw,32px)}
+body.disp .board h2{font-size:clamp(26px,3vw,58px)}
+body.disp .lb li{font-size:clamp(20px,2.6vw,48px);grid-template-columns:2.4em minmax(0,16em) minmax(0,1fr) 3.4em}
+body.disp .lb .bar{height:1.1em}
+.dq.sm{font-size:clamp(20px,2.2vw,42px);padding:2vw 2.6vw}
+body.disp table{font-size:clamp(16px,1.7vw,32px)}
+.dexit{position:fixed;right:12px;bottom:8px;color:#fff;opacity:.2;font-size:13px}.dexit:hover,.dexit:focus{opacity:1}
 .still{display:block;width:100%;max-height:60vh;object-fit:contain;border-radius:8px;margin:8px 0;background:var(--ln)}.still.sm{max-width:360px}
 .pq{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--ln)}.pq .pqt{flex:1;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pq img{width:72px;height:44px;object-fit:cover;border-radius:4px;flex:none;background:var(--ln)}.pq .btn{min-height:40px;padding:0 12px;font-size:14px;flex:none}
@@ -249,15 +281,21 @@ function totals(rids){return Object.keys(S.live.names).map(id=>({id,name:S.live.
 let painting=false,ptrDown=false,pendingRender=false;
 function paint(html){
   painting=true;try{paint0(html)}finally{painting=false}
+  if(route()==='display'){const n=app.querySelector('.now');if(n&&html!==paint.last)n.scrollIntoView({block:'nearest',behavior:'smooth'});paint.last=html}
 }
 function paint0(html){
   const a=document.activeElement,id=a&&a.id,v=a&&'value' in a?a.value:null,s=a?.selectionStart,e=a?.selectionEnd;
   app.innerHTML=html;
   if(id){const n=document.getElementById(id);if(n){if(v!=null&&'value' in n)n.value=v;n.focus({preventScroll:true});try{n.setSelectionRange(s,e)}catch(_){}}}
 }
-function route(){return location.hash.slice(1)||(isHost?'rounds':'sheet')}
+function route(){const h=location.hash.slice(1);if(h==='display'){try{localStorage.setItem(LS+'-display','1')}catch(_){}}
+  else if(h){try{localStorage.removeItem(LS+'-display')}catch(_){}}
+  else{try{if(localStorage.getItem(LS+'-display'))return'display'}catch(_){}}
+  return h||(isHost?'rounds':'sheet')}
 function header(){
-  const r=route(),tabs=isHost?[['rounds','Rounds'],['marking','Marking'],['board','Leaderboard']]:[['sheet','Answer sheet'],['board','Leaderboard']];
+  document.body.classList.toggle('disp',route()==='display');
+  if(route()==='display'){hd.innerHTML=`<div><h1>${esc(S.live.title)}</h1></div>`;return}
+  const r=route(),tabs=isHost?[['rounds','Rounds'],['marking','Marking'],['board','Leaderboard'],['display','Projector']]:[['sheet','Answer sheet'],['board','Leaderboard']];
   const title=isHost?`<input id="qt" aria-label="Quiz title" value="${esc(S.live.title)}" maxlength="60">`:esc(S.live.title);
   const sub=isHost?(isOwner?'You are the host. Teams see only the rounds you send.':'Host mode. Teams see only the rounds you send. <a href="#leave" style="color:#fff">Leave host mode</a>'):(S.mine?.name?`Playing as <b>${esc(S.mine.name)}</b> · rejoin code <b>${esc(me)}</b>`:'Register your team to get your answer sheet.');
   const h=`<div><h1>${title}</h1><p class="sub">${sub}</p></div><nav>${tabs.map(([k,l])=>`<a href="#${k}"${r===k?' aria-current="page"':''}>${l}</a>`).join('')}</nav>`;
@@ -267,12 +305,13 @@ function render(){
   if(ptrDown){pendingRender=true;return}
   if(!got.live)return;
   header();const r=route();
+  if(r==='display')return paint(display());
   if(r==='board')return paint(board(true));
   if(r==='leave'&&isHost&&!isOwner){forgetKey();try{localStorage.removeItem(LS+'-host')}catch(_){}location.hash='';location.reload();return}
   if(r==='host'&&!isHost)return paint(loginForm());
   if(isHost&&draftLocked)return paint(unlockForm());
   if(isHost){if(!got.draft||!got.teams)return;return paint(r==='marking'?marking():rounds())}
-  if(!got.mine)return;paint(sheet()+`<p style="text-align:center"><a href="#host" style="color:#fff">Hosting this quiz? Log in as host</a></p>`);
+  if(!got.mine)return;paint(sheet()+`<p style="text-align:center"><a href="#host" style="color:#fff">Hosting this quiz? Log in as host</a> · <a href="#display" style="color:#fff">Show on a projector</a></p>`);
 }
 
 /* ---------- host: rounds ---------- */
@@ -359,9 +398,35 @@ function board0(full){
   const L=S.live,rids=L.rounds.map(r=>r.id).filter(id=>L.revealed.includes(id));
   if(!rids.length)return`<section class="board"><h2>Leaderboard</h2><p class="empty">Scores appear here once the host reveals the first round.</p></section>`;
   const rows=totals(rids),max=Math.max(1,...rows.map(r=>r.t));let rk=0,prev=null;
-  const lb=rows.map((r,i)=>{if(r.t!==prev){rk=i+1;prev=r.t}return`<li${r.id===me&&!isHost?' style="color:var(--acc)"':''}><span class="rk">${rk}</span><span class="nm">${esc(r.name)}</span><span class="bar"><i style="width:${r.t/max*100}%"></i></span><b>${fmt(r.t)}</b></li>`}).join('');
+  const lb=rows.map((r,i)=>{if(r.t!==prev){rk=i+1;prev=r.t}return`<li${r.id===me&&!isHost&&route()!=='display'?' style="color:var(--acc)"':''}><span class="rk">${rk}</span><span class="nm">${esc(r.name)}</span><span class="bar"><i style="width:${r.t/max*100}%"></i></span><b>${fmt(r.t)}</b></li>`}).join('');
   const tbl=full?`<div class="scroll"><table><thead><tr><th>Team</th>${rids.map(id=>`<th>R${rnum(id)}</th>`).join('')}<th>Total</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.name)}</td>${r.per.map(v=>`<td>${fmt(v)}</td>`).join('')}<td><b>${fmt(r.t)}</b></td></tr>`).join('')}</tbody></table></div>`:'';
   return`<section class="board"><h2>Leaderboard after ${rids.length} round${rids.length>1?'s':''}</h2><ol class="lb">${lb}</ol>${tbl}</section>`;
+}
+
+/* ---------- projector display ---------- */
+function display(){
+  const L=S.live,out=x=>x+`<a class="dexit" href="#${isHost?'rounds':'sheet'}">Exit projector view</a>`;
+  const tile=(rd,i,ans,now)=>`<figure class="${now?'now':''}">${pic(rd.imgs[i],'')}<figcaption><span class="n">${i+1}</span>${ans!=null?`<span class="ans">${esc(ans)}</span>`:''}</figcaption></figure>`;
+  const orderAns=(rd,i,k)=>{const nums=String(k||'').match(/\d+/g)||[];return`<div class="dord">${nums.map((n,x)=>`<span><b>${x+1}.</b> ${esc(L.keys?.[rd.id]?.[n-1]||'Still '+n)}</span>`).join('')}</div>`};
+  const rd=L.open&&roundOf(L.open);
+  if(rd){const n=shownN(rd),step=L.shown?.[rd.id]!=null,head=`<p class="dk">Round ${rnum(rd.id)}${step?` · question ${n} of ${rd.qs.length}`:` · ${rd.qs.length} questions`}</p><h2 class="dt">${esc(rd.title||'')}</h2>`;
+    if(hasPics(rd)){const tiles=rd.qs.map((q,i)=>i<n&&okId(rd.imgs?.[i])?tile(rd,i,null,step&&i===n-1):'').join('');
+      const rest=rd.qs.map((q,i)=>i<n&&!okId(rd.imgs?.[i])?`<div class="dq sm${step&&i===n-1?' now':''}"><span class="n">${i+1}</span><span>${esc(q)}</span></div>`:'').join('');
+      return out(head+`<div class="dg">${tiles}</div>`+rest)}
+    if(step){const prev=rd.qs.slice(0,n-1);
+      return out(head+`<div class="dq"><span class="n">${n}</span><span>${esc(rd.qs[n-1])}</span></div>`+(prev.length?`<ol class="dl sm">${prev.map((q,i)=>`<li><span class="n">${i+1}</span><span>${esc(q)}</span></li>`).join('')}</ol>`:''))}
+    return out(head+`<ol class="dl">${rd.qs.map((q,i)=>`<li><span class="n">${i+1}</span><span>${esc(q)}</span></li>`).join('')}</ol>`)}
+  const cr=L.rounds.filter(r=>L.closed.includes(r.id)&&!L.revealed.includes(r.id)).pop();
+  if(cr){const an=L.ansN?.[cr.id]||0;
+    if(!an)return out(`<div class="dbig"><h2>Pens down</h2><p>Round ${rnum(cr.id)}${cr.title?': '+esc(cr.title):''} is closed. Answers coming up.</p></div>`);
+    const head=`<p class="dk">Round ${rnum(cr.id)} answers · ${an} of ${cr.qs.length}</p><h2 class="dt">${esc(cr.title||'')}</h2>`,k=i=>L.keys?.[cr.id]?.[i]||'';
+    if(hasPics(cr)){const tiles=cr.qs.map((q,i)=>okId(cr.imgs?.[i])?tile(cr,i,i<an?k(i):'',i===an-1):'').join('');
+      const rest=cr.qs.map((q,i)=>!okId(cr.imgs?.[i])&&i<an?`<div class="dq sm${i===an-1?' now':''}" style="display:block"><div style="display:flex;gap:2vw"><span class="n">${i+1}</span><span>${esc(q)}</span></div>${isOrderQ(cr,i)?orderAns(cr,i,k(i)):`<div style="color:var(--ok)">${esc(k(i))}</div>`}</div>`:'').join('');
+      return out(head+`<div class="dg">${tiles}</div>`+rest)}
+    return out(head+`<ol class="dl">${cr.qs.slice(0,an).map((q,i)=>`<li class="${i===an-1?'now':''}"><span class="n">${i+1}</span><span>${esc(q)}<span class="ans">${esc(k(i))}</span></span></li>`).join('')}</ol>`)}
+  if(L.revealed.length)return out(board0(true));
+  const nm=Object.values(L.names||{});
+  return out(`<div class="dbig"><h2>${esc(L.title)}</h2><p>${nm.length?`${nm.length} team${nm.length>1?'s':''} ready`:'Waiting for teams to join'}</p></div>${nm.length?`<div class="dchips">${nm.map(n=>`<span>${esc(n)}</span>`).join('')}</div>`:''}`);
 }
 
 /* ---------- team ---------- */
@@ -526,7 +591,7 @@ function startLiveUpdates(){
     rm.on('ans',m=>{if(!m.sameTab&&isHost)refreshTeams()},()=>{});
   }).catch(()=>{});
   setInterval(()=>{if(document.visibilityState!=='visible')return;
-    if(isHost){if(S.live.open)refreshTeams()}else refreshLive()},5000);
+    if(route()==='display'||!isHost)refreshLive();else if(S.live.open)refreshTeams()},5000);
   addEventListener('focus',()=>{refreshLive();if(isHost)refreshTeams()});
 }
 let unMine=null;
