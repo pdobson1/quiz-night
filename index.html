@@ -245,6 +245,7 @@ function judge(ans,acc){
   for(const k of ks){
     if(/^\d+$/.test(k)&&/^\d+$/.test(a))continue;
     if(k.length>=4&&lev(a,k)<=Math.max(1,Math.floor(k.length/4)))return'?';
+    if(/^[\d ]+$/.test(k)&&k.includes(' '))continue;
     const aw=a.split(' '),kw=k.split(' ');
     if(kw.every(w=>aw.includes(w)))return'?';
     if(a.length>=3&&aw.every(w=>kw.includes(w)))return'?';
