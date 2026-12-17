@@ -146,6 +146,7 @@ body.disp.idle{cursor:none}
 .mr{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) auto;gap:12px;align-items:center;padding:2px 0}
 .mr .tn{font-weight:600;font-size:14px;color:var(--mut);overflow-wrap:anywhere;display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px}
 .acts.tools{align-items:center;gap:6px}.acts.tools .btn{min-height:34px;padding:0 12px;font-size:14px}
+.mk{align-items:center}.mk .pts{display:inline-block;align-self:center;line-height:1;min-width:3.4em;text-align:center;font-variant-numeric:tabular-nums}
 .mr .hand{font-size:18px;overflow-wrap:anywhere}.mr .none{color:var(--mut);font-size:15px}
 .mk{display:flex;gap:4px}
 .mk button{width:44px;height:44px;border-radius:10px;border:2px solid var(--ln);background:var(--p);color:var(--ink);font:800 18px Archivo,sans-serif;cursor:pointer}
@@ -238,6 +239,11 @@ const imgsOf=(d,n)=>Object.fromEntries(Object.entries(d.imgs||{}).filter(([k,v])
 const parseQ=t=>lines(t).map(l=>{const p=l.split('|').map(x=>x.trim());return{q:p[0],acc:p.slice(1).filter(Boolean)}});
 const qsOf=t=>parseQ(t).map(x=>x.q);
 const keyFor=rid=>{const d=(S.draft.rounds||[]).find(x=>x.id===rid);return d?parseQ(d.text).map(x=>x.acc):[]};
+/* an answer like "3, 7, 9, 5, 1" is an ordering: one point per item in the right place */
+const orderLen=k=>{k=String(k||'');const n=k.match(/\d+/g);return n&&n.length>=3&&/^[\d,\s]+$/.test(k)?n.length:0};
+const orderScore=(ans,k)=>{const a=String(ans||'').match(/\d+/g)||[],b=String(k).match(/\d+/g)||[];return b.reduce((n,x,i)=>n+(a[i]===x?1:0),0)};
+const qMax=(rid,qi)=>orderLen((isHost?keyFor(rid)[qi]?.[0]:null)??S.live.keys?.[rid]?.[qi])||1;
+const roundMax=rd=>rd.qs.reduce((n,_,i)=>n+qMax(rd.id,i),0);
 const NUMW={zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19,twenty:20};
 const nrm=v=>String(v||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/&/g,' and ').replace(/[^a-z0-9 ]+/g,' ').replace(/\b(the|a|an)\b/g,' ').replace(/\b[a-z]+\b/g,w=>w in NUMW?String(NUMW[w]):w).replace(/\s+/g,' ').trim();
 function lev(a,b){if(Math.abs(a.length-b.length)>3)return 9;let p=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[b.length]}
@@ -263,6 +269,7 @@ function autoMark(L,rid){
       if(!key[qi]?.length)return;
       const M=((L.marks[id]=L.marks[id]||{})[rid]=L.marks[id][rid]||{}),A=((L.am[id]=L.am[id]||{})[rid]=L.am[id][rid]||{}),F=((L.flags[id]=L.flags[id]||{})[rid]=L.flags[id][rid]||{});
       if(M[qi]!==undefined&&!A[qi])return;
+      if(orderLen(key[qi][0])){M[qi]=String(ans[qi]||'').trim()?orderScore(ans[qi],key[qi][0]):0;A[qi]=1;delete F[qi];done++;return}
       const v=judge(ans[qi],key[qi]);
       if(v==='?'){delete M[qi];delete A[qi];F[qi]=1;flag++}else if(v!==null){M[qi]=v;A[qi]=1;delete F[qi];done++}
     });
@@ -351,6 +358,7 @@ function rounds(){
     <form class="card" id="pwf" style="margin-top:32px;max-width:560px"><h2>Host password</h2><p>${lock?.hash?'A host password is set. Your rounds and answers are encrypted with it, and anyone who enters it gets the host screens. Setting a new one logs out other hosts.':'Set a password to encrypt your rounds and answers so teams can\'t read them, and to host from another claude.ai account (it still needs Editor access to this page).'}</p>
     <input class="fld" id="pw1" type="password" minlength="8" required autocomplete="new-password" placeholder="New host password (8+ characters)"><div class="acts"><button class="btn">${lock?.hash?'Change password':'Set password'}</button>${lock?.hash?`<button type="button" class="btn warn" data-act="clearpw">${pend==='clearpw'?'Really turn off? Rounds will be readable by Editors':'Turn off host password'}</button>`:''}</div></form>`:'');
 }
+function ptsCtl(id,qi,m,max){const v=m??null;return`<button data-act="markn" data-id="${esc(id)}" data-q="${qi}" data-v="${Math.max(0,(v??0)-1)}" aria-label="One point less"${v===0?' disabled':''}>−</button><b class="pts" aria-label="Points">${v==null?'–':fmt(v)}/${max}</b><button data-act="markn" data-id="${esc(id)}" data-q="${qi}" data-v="${Math.min(max,(v??0)+1)}" aria-label="One point more"${v===max?' disabled':''}>+</button>`}
 function nextBtns(rd){const n=shownN(rd);if(n>=rd.qs.length)return'';
   return`<button class="btn acc" data-act="next" data-id="${rd.id}">Show question ${n+1} of ${rd.qs.length}</button><button class="btn gh" data-act="showall" data-id="${rd.id}">Show all the rest</button>`}
 function dropLive(id){save('live',L=>{L.rounds=L.rounds.filter(r=>r.id!==id);if(L.open===id)L.open=null;L.closed=L.closed.filter(x=>x!==id);L.revealed=L.revealed.filter(x=>x!==id);
@@ -373,12 +381,12 @@ function marking(){
   if(!roundOf(selRound))selRound=L.open||L.rounds[L.rounds.length-1].id;
   const rd=roundOf(selRound),st=status(rd.id),ids=teamIds();
   const pick=`<div class="pick" role="group" aria-label="Round">${L.rounds.map((r,i)=>`<button data-act="sel" data-id="${r.id}" aria-pressed="${r.id===rd.id}">Round ${i+1}${r.title?': '+esc(r.title):''}</button>`).join('')}</div>`;
-  const tots=ids.map(id=>`<span>${esc(tname(id))}: <b>${fmt(sum(L.marks[id]?.[rd.id]))}</b>/${rd.qs.length}${teams[id]?.sub?.[rd.id]?' ✓':''}</span>`).join('');
+  const tots=ids.map(id=>`<span>${esc(tname(id))}: <b>${fmt(sum(L.marks[id]?.[rd.id]))}</b>/${roundMax(rd)}${teams[id]?.sub?.[rd.id]?' ✓':''}</span>`).join('');
   const key=keyFor(rd.id),nf=flagsIn(rd.id),hasKey=key.some(k=>k?.length),an=L.ansN?.[rd.id]||0;
   const qs=rd.qs.map((q,qi)=>{const rows=ids.filter(id=>!onlyFlag||L.flags?.[id]?.[rd.id]?.[qi]);if(onlyFlag&&!rows.length)return'';
     return`<div class="mq"><h3><span class="n">${qi+1}</span><span>${esc(q)}</span></h3>${pic(rd.imgs?.[qi],'still sm')}${key[qi]?.length?`<div class="key">Answer: <b>${esc(key[qi][0])}</b>${key[qi].length>1?' · also accept: '+key[qi].slice(1).map(esc).join(', '):''}${qi<an?' · shown to teams':''}</div>`:'<div class="key">No answer stored</div>'}${rows.map(id=>{
     const a=String(teams[id]?.ans?.[rd.id]?.[qi]||'').trim(),m=L.marks[id]?.[rd.id]?.[qi],fl=L.flags?.[id]?.[rd.id]?.[qi],au=L.am?.[id]?.[rd.id]?.[qi]&&m!==undefined;
-    return`<div class="mr${fl?' flag':''}"><span class="tn">${esc(tname(id))}${fl?'<span class="tag">Check this</span>':au?'<span class="tag">auto</span>':''}</span>${a?`<span class="hand">${esc(a)}</span>`:'<span class="none">No answer</span>'}<span class="mk">${[[1,'✓','Correct'],[0.5,'½','Half'],[0,'✗','Wrong']].map(([v,s,l])=>`<button data-act="mark" data-id="${esc(id)}" data-q="${qi}" data-v="${v}" aria-pressed="${m===v}" aria-label="${l}">${s}</button>`).join('')}</span></div>`}).join('')||'<p class="lbl">No teams have joined.</p>'}</div>`}).join('')||'<p>Nothing left to check.</p>';
+    return`<div class="mr${fl?' flag':''}"><span class="tn">${esc(tname(id))}${fl?'<span class="tag">Check this</span>':au?'<span class="tag">auto</span>':''}</span>${a?`<span class="hand">${esc(a)}</span>`:'<span class="none">No answer</span>'}<span class="mk">${qMax(rd.id,qi)>1?ptsCtl(id,qi,m,qMax(rd.id,qi)):[[1,'✓','Correct'],[0.5,'½','Half'],[0,'✗','Wrong']].map(([v,s,l])=>`<button data-act="mark" data-id="${esc(id)}" data-q="${qi}" data-v="${v}" aria-pressed="${m===v}" aria-label="${l}">${s}</button>`).join('')}</span></div>`}).join('')||'<p class="lbl">No teams have joined.</p>'}</div>`}).join('')||'<p>Nothing left to check.</p>';
   return pick+`<section class="card"><div class="rd-h"><h2>Round ${rnum(rd.id)}${rd.title?': '+esc(rd.title):''}</h2><span class="chip ${st}">${LBL[st]}</span></div>
     ${!draftLocked&&!(S.draft.rounds||[]).some(d=>d.id===rd.id)?`<div class="note" style="margin:12px 0 0">This round has been deleted from your drafts but is still part of the quiz. <button class="btn warn" style="margin-left:8px" data-act="rmlive" data-id="${rd.id}">${pend==='l'+rd.id?'Really remove it and its scores?':'Remove it from the quiz'}</button></div>`:''}
     <div class="tots">${tots}</div>
@@ -468,8 +476,8 @@ function sheet(){
   const done=L.rounds.filter(r=>L.revealed.includes(r.id)).reverse();
   out+=board(false);
   out+=done.map(r=>{const mk=L.marks[me]?.[r.id]||{},ans=m.ans?.[r.id]||[];
-    return`<section class="card slip${hasPics(r)?' wide':''}"><div class="slip-h"><div><div class="lbl">Round ${rnum(r.id)} · marked</div><h2>${esc(r.title||'Round '+rnum(r.id))}</h2></div><span class="res">${fmt(sum(mk))}/${r.qs.length}</span></div><ol class="${qsCls(r)}">${r.qs.map((q,i)=>{const v=mk[i];
-      return`<li><div style="display:flex;gap:10px;font-weight:600"><span class="n">${i+1}</span><span>${esc(q)}</span></div>${pic(r.imgs?.[i],'still sm')}<div style="display:flex;justify-content:space-between;gap:10px"><span class="hand">${esc(ans[i]||'—')}</span><span class="res ${v===1?'m1':v===0.5?'mh':v===0?'m0':''}">${v===1?'✓':v===0.5?'½':v===0?'✗':''}</span></div>${L.keys?.[r.id]?.[i]?`<div class="corr">Answer: ${esc(L.keys[r.id][i])}</div>`:''}</li>`}).join('')}</ol></section>`}).join('');
+    return`<section class="card slip${hasPics(r)?' wide':''}"><div class="slip-h"><div><div class="lbl">Round ${rnum(r.id)} · marked</div><h2>${esc(r.title||'Round '+rnum(r.id))}</h2></div><span class="res">${fmt(sum(mk))}/${roundMax(r)}</span></div><ol class="${qsCls(r)}">${r.qs.map((q,i)=>{const v=mk[i];
+      return`<li><div style="display:flex;gap:10px;font-weight:600"><span class="n">${i+1}</span><span>${esc(q)}</span></div>${pic(r.imgs?.[i],'still sm')}<div style="display:flex;justify-content:space-between;gap:10px"><span class="hand">${esc(ans[i]||'—')}</span>${(mx=>mx>1?`<span class="res ${v===mx?'m1':v===0?'m0':v!=null?'mh':''}">${v!=null?`${fmt(v)}/${mx}`:''}</span>`:`<span class="res ${v===1?'m1':v===0.5?'mh':v===0?'m0':''}">${v===1?'✓':v===0.5?'½':v===0?'✗':''}</span>`)(qMax(r.id,i))}</div>${L.keys?.[r.id]?.[i]?`<div class="corr">Answer: ${esc(L.keys[r.id][i])}</div>`:''}</li>`}).join('')}</ol></section>`}).join('');
   return out;
 }
 
@@ -509,6 +517,8 @@ document.addEventListener('click',e=>{
     Promise.all(ids.map(t=>db.doc('teams/'+t).delete())).then(()=>{
       save('live',L=>{const title=L.title;for(const k of Object.keys(L))delete L[k];Object.assign(L,norm({title}))});selRound=null;render();toast('Quiz reset. Your rounds are back to drafts.')
     }).catch(()=>toast("Couldn't finish the reset. Try again."))}
+  else if(a==='markn'){const q=b.dataset.q,v=+b.dataset.v;save('live',L=>{const t=L.marks[id]=L.marks[id]||{},r=t[selRound]=t[selRound]||{};r[q]=v;
+    if(L.am?.[id]?.[selRound])delete L.am[id][selRound][q];if(L.flags?.[id]?.[selRound])delete L.flags[id][selRound][q]});render()}
   else if(a==='mark'){const q=b.dataset.q,v=+b.dataset.v;save('live',L=>{const t=L.marks[id]=L.marks[id]||{},r=t[selRound]=t[selRound]||{};if(r[q]===v&&!L.am?.[id]?.[selRound]?.[q])delete r[q];else r[q]=v;
     if(L.am?.[id]?.[selRound])delete L.am[id][selRound][q];if(L.flags?.[id]?.[selRound])delete L.flags[id][selRound][q]});render()}
   else if(a==='blanks'){const rd=roundOf(selRound);save('live',L=>{for(const t of teamIds()){const r=((L.marks[t]=L.marks[t]||{})[selRound]=L.marks[t][selRound]||{});rd.qs.forEach((_,i)=>{if(r[i]===undefined)r[i]=0})}});render()}
