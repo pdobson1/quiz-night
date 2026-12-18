@@ -1,0 +1,21 @@
+{
+  "name": "quiz-night",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Pub quiz server: teams answer on their phones, the host marks and reveals, a projector shows the room.",
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "start": "node src/main.ts",
+    "test": "node --test test/*.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/ws": "^8.5.13",
+    "typescript": "^5.7.0"
+  }
+}
